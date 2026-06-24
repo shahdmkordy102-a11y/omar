@@ -1,1015 +1,1541 @@
-import React, { useState, useEffect, useMemo } from 'react';
-import { 
-  ShoppingBag, Heart, Search, Menu, X, Star, 
-  ChevronRight, Moon, Sun, ArrowRight, Check, 
-  TrendingUp, Shield, Truck, CreditCard, Filter, Plus, Minus
-} from 'lucide-react';
-
-// --- MOCK DATA ---
-const CATEGORIES = ['All', 'Shoes', 'Jerseys', 'Fitness', 'Running', 'Basketball', 'Football'];
-
-const PRODUCTS = [
-  {
-    id: 1,
-    name: "Velocity Pro Elite Football Boots",
-    category: "Shoes",
-    price: 249.99,
-    rating: 4.9,
-    reviews: 342,
-    image: "https://images.unsplash.com/photo-1611558709798-e009c8fd7706?auto=format&fit=crop&q=80&w=800",
-    description: "Engineered for explosive speed and precision. Features a lightweight carbon-fiber plate and dynamic fit collar for ultimate lockdown.",
-    badge: "Bestseller",
-    colors: ['bg-red-500', 'bg-black', 'bg-blue-500'],
-    sizes: ['8', '9', '10', '11', '12']
-  },
-  {
-    id: 2,
-    name: "AeroGlide Ultralight Running Shoes",
-    category: "Running",
-    price: 189.99,
-    rating: 4.8,
-    reviews: 856,
-    image: "https://images.unsplash.com/photo-1542291026-7eec264c27ff?auto=format&fit=crop&q=80&w=800",
-    description: "Experience zero gravity. The AeroGlide features our latest responsive foam technology, absorbing impact and returning energy with every stride.",
-    badge: "New",
-    colors: ['bg-red-600', 'bg-zinc-200'],
-    sizes: ['7', '8', '9', '10', '11']
-  },
-  {
-    id: 3,
-    name: "Official Home Jersey 24/25",
-    category: "Jerseys",
-    price: 119.99,
-    rating: 4.7,
-    reviews: 210,
-    image: "https://images.unsplash.com/photo-1579952363873-27f3bade9f55?auto=format&fit=crop&q=80&w=800",
-    description: "Show your pride. Authentic match jersey crafted with moisture-wicking fabric to keep you dry and comfortable whether you're on the pitch or in the stands.",
-    badge: null,
-    colors: ['bg-blue-700'],
-    sizes: ['S', 'M', 'L', 'XL', 'XXL']
-  },
-  {
-    id: 4,
-    name: "Smart Adjustable Dumbbells (Pair)",
-    category: "Fitness",
-    price: 399.99,
-    rating: 4.9,
-    reviews: 1240,
-    image: "https://images.unsplash.com/photo-1638202993928-7267aad84c31?auto=format&fit=crop&q=80&w=800",
-    description: "Replace 15 sets of weights. Adjust from 5 to 52.5 lbs with a simple turn of the dial. Space-saving design perfect for home gyms.",
-    badge: "Sale",
-    colors: ['bg-black'],
-    sizes: ['Standard']
-  },
-  {
-    id: 5,
-    name: "Pro Grip Championship Basketball",
-    category: "Basketball",
-    price: 79.99,
-    rating: 4.6,
-    reviews: 189,
-    image: "https://images.unsplash.com/photo-1519861531473-9200262188bf?auto=format&fit=crop&q=80&w=800",
-    description: "Official size and weight. Features a composite leather cover providing superior grip, bounce, and durability for indoor and outdoor play.",
-    badge: null,
-    colors: ['bg-orange-600'],
-    sizes: ['Size 7']
-  },
-  {
-    id: 6,
-    name: "Compression Training Top",
-    category: "Fitness",
-    price: 54.99,
-    rating: 4.5,
-    reviews: 432,
-    image: "https://images.unsplash.com/photo-1618354691373-d851c5c3a990?auto=format&fit=crop&q=80&w=800",
-    description: "Second-skin fit that supports your muscles. Breathable, sweat-wicking fabric keeps you cool during your most intense workouts.",
-    badge: null,
-    colors: ['bg-black', 'bg-zinc-800', 'bg-blue-900'],
-    sizes: ['S', 'M', 'L', 'XL']
-  },
-  {
-    id: 7,
-    name: "Carbon Fiber Tennis Racket",
-    category: "Equipment",
-    price: 219.99,
-    rating: 4.8,
-    reviews: 156,
-    image: "https://images.unsplash.com/photo-1622279457486-62dcc4a431d6?auto=format&fit=crop&q=80&w=800",
-    description: "Unleash maximum power and spin. Engineered with a lightweight carbon fiber frame and open string pattern for aggressive baseline players.",
-    badge: "Pro Choice",
-    colors: ['bg-zinc-900'],
-    sizes: ['Grip 2', 'Grip 3', 'Grip 4']
-  },
-  {
-    id: 8,
-    name: "Premium Alignment Yoga Mat",
-    category: "Fitness",
-    price: 65.00,
-    rating: 4.7,
-    reviews: 890,
-    image: "https://images.unsplash.com/photo-1601925260368-ae2f83cf8b7f?auto=format&fit=crop&q=80&w=800",
-    description: "Extra thick, non-slip surface with laser-engraved alignment lines to help you perfect your poses. Eco-friendly and easily washable.",
-    badge: null,
-    colors: ['bg-purple-600', 'bg-blue-400', 'bg-black'],
-    sizes: ['Standard']
-  }
-];
-
-// --- COMPONENTS ---
-
-const Badge = ({ text, type = 'default' }) => {
-  if (!text) return null;
-  const colors = {
-    default: 'bg-zinc-800 text-white',
-    sale: 'bg-red-600 text-white',
-    new: 'bg-blue-600 text-white',
-    bestseller: 'bg-yellow-500 text-black font-bold'
-  };
-  const colorClass = colors[text.toLowerCase()] || colors.default;
-  return (
-    <span className={`absolute top-4 left-4 text-xs tracking-wider uppercase px-3 py-1 rounded-sm z-10 ${colorClass}`}>
-      {text}
-    </span>
-  );
-};
-
-export default function App() {
-  const [currentView, setCurrentView] = useState('home'); // home, shop, product, cart
-  const [selectedProduct, setSelectedProduct] = useState(null);
-  const [cart, setCart] = useState([]);
-  const [wishlist, setWishlist] = useState([]);
-  const [isDarkMode, setIsDarkMode] = useState(false);
-  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
-  const [searchQuery, setSearchQuery] = useState('');
-  const [activeCategory, setActiveCategory] = useState('All');
-  const [toastMessage, setToastMessage] = useState(null);
-
-  // Initialize Dark Mode
-  useEffect(() => {
-    if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
-      setIsDarkMode(true);
-    }
-  }, []);
-
-  useEffect(() => {
-    if (isDarkMode) {
-      document.documentElement.classList.add('dark');
-    } else {
-      document.documentElement.classList.remove('dark');
-    }
-  }, [isDarkMode]);
-
-  const showToast = (msg) => {
-    setToastMessage(msg);
-    setTimeout(() => setToastMessage(null), 3000);
-  };
-
-  const addToCart = (product, quantity = 1, size = null, color = null) => {
-    setCart(prev => {
-      const existing = prev.find(item => item.id === product.id && item.size === size && item.color === color);
-      if (existing) {
-        return prev.map(item => item === existing ? { ...item, quantity: item.quantity + quantity } : item);
+<!DOCTYPE html>
+<html lang="en" class="">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Velocity Sports | Premium Athletic Gear</title>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+          }
+        }
       }
-      return [...prev, { ...product, quantity, size, color }];
-    });
-    showToast(`Added ${product.name} to cart`);
-  };
-
-  const toggleWishlist = (product) => {
-    setWishlist(prev => {
-      if (prev.find(item => item.id === product.id)) {
-        showToast(`Removed from wishlist`);
-        return prev.filter(item => item.id !== product.id);
-      }
-      showToast(`Added to wishlist`);
-      return [...prev, product];
-    });
-  };
-
-  const navigateTo = (view, product = null) => {
-    setCurrentView(view);
-    if (product) setSelectedProduct(product);
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-    setIsMobileMenuOpen(false);
-  };
-
-  const handleSearch = (e) => {
-    e.preventDefault();
-    navigateTo('shop');
-  };
-
-  // Views
-  const renderView = () => {
-    switch (currentView) {
-      case 'home': return <HomeView navigateTo={navigateTo} addToCart={addToCart} toggleWishlist={toggleWishlist} wishlist={wishlist} />;
-      case 'shop': return <ShopView searchQuery={searchQuery} activeCategory={activeCategory} setActiveCategory={setActiveCategory} navigateTo={navigateTo} addToCart={addToCart} toggleWishlist={toggleWishlist} wishlist={wishlist} />;
-      case 'product': return <ProductDetailView product={selectedProduct} addToCart={addToCart} toggleWishlist={toggleWishlist} wishlist={wishlist} navigateTo={navigateTo} />;
-      case 'cart': return <CartView cart={cart} setCart={setCart} navigateTo={navigateTo} />;
-      default: return <HomeView navigateTo={navigateTo} />;
     }
-  };
+  </script>
+  <!-- Inter Font -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <style>
+    /* Custom Scrollbar */
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    .dark ::-webkit-scrollbar-track {
+      background: #09090b;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 4px;
+    }
+    .dark ::-webkit-scrollbar-thumb {
+      background: #27272a;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #94a3b8;
+    }
+    .dark ::-webkit-scrollbar-thumb:hover {
+      background: #3f3f46;
+    }
+    /* Smooth transitions */
+    .transition-all-custom {
+      transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+    @keyframes fadeInUp {
+      from {
+        opacity: 0;
+        transform: translateY(20px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+    .animate-fade-in-up {
+      animation: fadeInUp 0.4s ease-out forwards;
+    }
+  </style>
+</head>
+<body class="min-h-screen font-sans bg-zinc-50 text-zinc-900 dark:bg-zinc-950 dark:text-zinc-50 transition-colors duration-300 flex flex-col">
 
-  return (
-    <div className={`min-h-screen font-sans transition-colors duration-300 ${isDarkMode ? 'dark bg-zinc-950 text-zinc-50' : 'bg-zinc-50 text-zinc-900'}`}>
-      
-      {/* Toast Notification */}
-      {toastMessage && (
-        <div className="fixed bottom-6 right-6 z-50 bg-zinc-900 dark:bg-white text-white dark:text-zinc-900 px-6 py-3 rounded-lg shadow-2xl flex items-center space-x-3 animate-fade-in-up">
-          <Check size={20} className="text-green-500" />
-          <span className="font-medium">{toastMessage}</span>
-        </div>
-      )}
+  <!-- TOAST NOTIFICATION CONTAINER -->
+  <div id="toast" class="fixed bottom-6 right-6 z-50 transform translate-y-20 opacity-0 transition-all duration-300 bg-zinc-900 dark:bg-white text-white dark:text-zinc-900 px-6 py-4 rounded-xl shadow-2xl flex items-center space-x-3 pointer-events-none">
+    <i data-lucide="check" class="text-green-500 w-5 h-5"></i>
+    <span id="toast-message" class="font-semibold text-sm">Action completed successfully</span>
+  </div>
 
-      {/* Navigation */}
-      <nav className="sticky top-0 z-40 bg-white/80 dark:bg-zinc-950/80 backdrop-blur-lg border-b border-zinc-200 dark:border-zinc-800 transition-colors duration-300">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex justify-between items-center h-20">
-            {/* Logo */}
-            <div className="flex-shrink-0 flex items-center cursor-pointer" onClick={() => navigateTo('home')}>
-              <div className="w-10 h-10 bg-red-600 rounded-lg flex items-center justify-center transform -skew-x-12 mr-3">
-                <TrendingUp size={24} className="text-white" />
-              </div>
-              <span className="font-black text-2xl tracking-tighter uppercase italic">Velocity</span>
-            </div>
-
-            {/* Desktop Menu */}
-            <div className="hidden md:flex items-center space-x-8">
-              <button onClick={() => navigateTo('home')} className="font-semibold hover:text-red-600 transition-colors">Home</button>
-              <button onClick={() => navigateTo('shop')} className="font-semibold hover:text-red-600 transition-colors">Shop All</button>
-              <button onClick={() => { setActiveCategory('Shoes'); navigateTo('shop'); }} className="font-semibold hover:text-red-600 transition-colors">Footwear</button>
-              <button onClick={() => { setActiveCategory('Jerseys'); navigateTo('shop'); }} className="font-semibold hover:text-red-600 transition-colors">Jerseys</button>
-            </div>
-
-            {/* Icons */}
-            <div className="hidden md:flex items-center space-x-6">
-              <form onSubmit={handleSearch} className="relative">
-                <input 
-                  type="text" 
-                  placeholder="Search gear..." 
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  className="bg-zinc-100 dark:bg-zinc-900 rounded-full py-2 pl-4 pr-10 focus:outline-none focus:ring-2 focus:ring-red-600 text-sm w-48 transition-all"
-                />
-                <button type="submit" className="absolute right-3 top-2.5 text-zinc-400 hover:text-zinc-600 dark:hover:text-zinc-200">
-                  <Search size={18} />
-                </button>
-              </form>
-
-              <button onClick={() => setIsDarkMode(!isDarkMode)} className="text-zinc-500 hover:text-zinc-900 dark:hover:text-white transition-colors">
-                {isDarkMode ? <Sun size={22} /> : <Moon size={22} />}
-              </button>
-              
-              <button className="text-zinc-500 hover:text-red-600 transition-colors relative">
-                <Heart size={22} />
-                {wishlist.length > 0 && (
-                  <span className="absolute -top-1 -right-2 bg-red-600 text-white text-[10px] font-bold w-4 h-4 rounded-full flex items-center justify-center">
-                    {wishlist.length}
-                  </span>
-                )}
-              </button>
-
-              <button onClick={() => navigateTo('cart')} className="text-zinc-500 hover:text-red-600 transition-colors relative">
-                <ShoppingBag size={22} />
-                {cart.length > 0 && (
-                  <span className="absolute -top-1 -right-2 bg-red-600 text-white text-[10px] font-bold w-4 h-4 rounded-full flex items-center justify-center">
-                    {cart.reduce((acc, item) => acc + item.quantity, 0)}
-                  </span>
-                )}
-              </button>
-            </div>
-
-            {/* Mobile menu button */}
-            <div className="md:hidden flex items-center space-x-4">
-              <button onClick={() => navigateTo('cart')} className="relative text-zinc-500 hover:text-red-600">
-                <ShoppingBag size={24} />
-                {cart.length > 0 && (
-                  <span className="absolute -top-1 -right-2 bg-red-600 text-white text-[10px] font-bold w-4 h-4 rounded-full flex items-center justify-center">
-                    {cart.length}
-                  </span>
-                )}
-              </button>
-              <button onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)} className="text-zinc-500 hover:text-zinc-900 dark:hover:text-white">
-                {isMobileMenuOpen ? <X size={28} /> : <Menu size={28} />}
-              </button>
-            </div>
+  <!-- NAVIGATION BAR -->
+  <nav class="sticky top-0 z-40 bg-white/80 dark:bg-zinc-950/80 backdrop-blur-lg border-b border-zinc-200 dark:border-zinc-800 transition-colors duration-300">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex justify-between items-center h-20">
+        <!-- Logo -->
+        <div class="flex-shrink-0 flex items-center cursor-pointer" onclick="navigateTo('home')">
+          <div class="w-10 h-10 bg-red-600 rounded-lg flex items-center justify-center transform -skew-x-12 mr-3 shadow-md shadow-red-600/30">
+            <i data-lucide="trending-up" class="text-white w-6 h-6"></i>
           </div>
+          <span class="font-black text-2xl tracking-tighter uppercase italic">Velocity</span>
         </div>
 
-        {/* Mobile Menu Panel */}
-        {isMobileMenuOpen && (
-          <div className="md:hidden bg-white dark:bg-zinc-950 border-b border-zinc-200 dark:border-zinc-800 p-4 absolute w-full shadow-xl">
-            <div className="flex flex-col space-y-4">
-              <input 
-                  type="text" 
-                  placeholder="Search products..." 
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  onKeyDown={(e) => e.key === 'Enter' && handleSearch(e)}
-                  className="bg-zinc-100 dark:bg-zinc-900 rounded-lg py-3 px-4 w-full focus:outline-none focus:ring-2 focus:ring-red-600"
-              />
-              <button onClick={() => navigateTo('home')} className="text-left font-bold text-lg py-2 border-b border-zinc-100 dark:border-zinc-800">Home</button>
-              <button onClick={() => navigateTo('shop')} className="text-left font-bold text-lg py-2 border-b border-zinc-100 dark:border-zinc-800">Shop All</button>
-              <button onClick={() => { setActiveCategory('Shoes'); navigateTo('shop'); }} className="text-left font-bold text-lg py-2 border-b border-zinc-100 dark:border-zinc-800">Footwear</button>
-              <button onClick={() => { setActiveCategory('Jerseys'); navigateTo('shop'); }} className="text-left font-bold text-lg py-2 border-b border-zinc-100 dark:border-zinc-800">Jerseys</button>
-              <div className="flex justify-between py-4">
-                <button onClick={() => setIsDarkMode(!isDarkMode)} className="flex items-center space-x-2 font-medium">
-                  {isDarkMode ? <><Sun size={20}/> <span>Light Mode</span></> : <><Moon size={20}/> <span>Dark Mode</span></>}
-                </button>
-                <button className="flex items-center space-x-2 font-medium">
-                  <Heart size={20}/> <span>Wishlist ({wishlist.length})</span>
-                </button>
-              </div>
-            </div>
-          </div>
-        )}
-      </nav>
-
-      {/* Main Content Area */}
-      <main>
-        {renderView()}
-      </main>
-
-      {/* Footer */}
-      <footer className="bg-zinc-950 text-zinc-400 py-16 border-t border-zinc-900">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="grid grid-cols-1 md:grid-cols-4 gap-12">
-            <div className="col-span-1 md:col-span-1">
-              <div className="flex items-center cursor-pointer mb-6">
-                <div className="w-8 h-8 bg-red-600 rounded-lg flex items-center justify-center transform -skew-x-12 mr-3">
-                  <TrendingUp size={20} className="text-white" />
-                </div>
-                <span className="font-black text-xl tracking-tighter uppercase italic text-white">Velocity</span>
-              </div>
-              <p className="text-sm mb-6">Equipping athletes of all levels with premium gear to achieve maximum performance and break boundaries.</p>
-              <div className="flex space-x-4">
-                {/* Social placeholders */}
-                <div className="w-10 h-10 rounded-full bg-zinc-900 flex items-center justify-center hover:bg-red-600 hover:text-white transition-colors cursor-pointer">In</div>
-                <div className="w-10 h-10 rounded-full bg-zinc-900 flex items-center justify-center hover:bg-red-600 hover:text-white transition-colors cursor-pointer">Tw</div>
-                <div className="w-10 h-10 rounded-full bg-zinc-900 flex items-center justify-center hover:bg-red-600 hover:text-white transition-colors cursor-pointer">Fb</div>
-              </div>
-            </div>
-            
-            <div>
-              <h4 className="text-white font-bold mb-6 uppercase tracking-wider text-sm">Shop</h4>
-              <ul className="space-y-4 text-sm">
-                <li><a href="#" className="hover:text-white transition-colors">New Arrivals</a></li>
-                <li><a href="#" className="hover:text-white transition-colors">Bestsellers</a></li>
-                <li><a href="#" className="hover:text-white transition-colors">Footwear</a></li>
-                <li><a href="#" className="hover:text-white transition-colors">Apparel</a></li>
-                <li><a href="#" className="hover:text-white transition-colors">Accessories</a></li>
-              </ul>
-            </div>
-
-            <div>
-              <h4 className="text-white font-bold mb-6 uppercase tracking-wider text-sm">Support</h4>
-              <ul className="space-y-4 text-sm">
-                <li><a href="#" className="hover:text-white transition-colors">Help Center</a></li>
-                <li><a href="#" className="hover:text-white transition-colors">Order Status</a></li>
-                <li><a href="#" className="hover:text-white transition-colors">Returns & Exchanges</a></li>
-                <li><a href="#" className="hover:text-white transition-colors">Shipping Info</a></li>
-                <li><a href="#" className="hover:text-white transition-colors">Contact Us</a></li>
-              </ul>
-            </div>
-
-            <div>
-              <h4 className="text-white font-bold mb-6 uppercase tracking-wider text-sm">Newsletter</h4>
-              <p className="text-sm mb-4">Subscribe for exclusive offers, new drops, and expert training tips.</p>
-              <form className="flex" onSubmit={(e) => e.preventDefault()}>
-                <input type="email" placeholder="Email address" className="bg-zinc-900 border-none rounded-l-lg py-3 px-4 w-full focus:outline-none focus:ring-1 focus:ring-red-600 text-white" />
-                <button type="submit" className="bg-red-600 hover:bg-red-700 text-white px-4 rounded-r-lg transition-colors">
-                  <ArrowRight size={20} />
-                </button>
-              </form>
-            </div>
-          </div>
-          <div className="border-t border-zinc-900 mt-16 pt-8 flex flex-col md:flex-row justify-between items-center text-xs">
-            <p>&copy; {new Date().getFullYear()} Velocity Sports. All rights reserved.</p>
-            <div className="flex space-x-4 mt-4 md:mt-0">
-              <a href="#" className="hover:text-white">Privacy Policy</a>
-              <a href="#" className="hover:text-white">Terms of Service</a>
-            </div>
-          </div>
+        <!-- Desktop Menu -->
+        <div class="hidden md:flex items-center space-x-8">
+          <button onclick="navigateTo('home')" class="font-semibold hover:text-red-600 transition-colors py-2 text-sm uppercase tracking-wider">Home</button>
+          <button onclick="navigateTo('shop'); filterByCategory('All')" class="font-semibold hover:text-red-600 transition-colors py-2 text-sm uppercase tracking-wider">Shop All</button>
+          <button onclick="navigateTo('shop'); filterByCategory('Shoes')" class="font-semibold hover:text-red-600 transition-colors py-2 text-sm uppercase tracking-wider">Footwear</button>
+          <button onclick="navigateTo('shop'); filterByCategory('Jerseys')" class="font-semibold hover:text-red-600 transition-colors py-2 text-sm uppercase tracking-wider">Jerseys</button>
         </div>
-      </footer>
+
+        <!-- Icons Panel (Desktop) -->
+        <div class="hidden md:flex items-center space-x-6">
+          <form onsubmit="handleSearch(event)" class="relative">
+            <input 
+              type="text" 
+              id="search-input"
+              placeholder="Search gear..." 
+              class="bg-zinc-100 dark:bg-zinc-900 text-zinc-900 dark:text-white rounded-full py-2 pl-4 pr-10 focus:outline-none focus:ring-2 focus:ring-red-600 text-sm w-48 transition-all duration-300 focus:w-64"
+            />
+            <button type="submit" class="absolute right-3 top-2 text-zinc-400 hover:text-zinc-600 dark:hover:text-zinc-200">
+              <i data-lucide="search" class="w-5 h-5"></i>
+            </button>
+          </form>
+
+          <button onclick="toggleDarkMode()" class="text-zinc-500 hover:text-zinc-900 dark:hover:text-white transition-colors" title="Toggle Theme">
+            <i id="theme-icon" data-lucide="moon" class="w-5 h-5"></i>
+          </button>
+          
+          <button onclick="openWishlistModal()" class="text-zinc-500 hover:text-red-600 transition-colors relative" title="Wishlist">
+            <i data-lucide="heart" class="w-5 h-5"></i>
+            <span id="wishlist-count-badge" class="hidden absolute -top-1.5 -right-2 bg-red-600 text-white text-[10px] font-bold w-4 h-4 rounded-full flex items-center justify-center">0</span>
+          </button>
+
+          <button onclick="navigateTo('cart')" class="text-zinc-500 hover:text-red-600 transition-colors relative" title="Cart">
+            <i data-lucide="shopping-bag" class="w-5 h-5"></i>
+            <span id="cart-count-badge" class="hidden absolute -top-1.5 -right-2 bg-red-600 text-white text-[10px] font-bold w-4 h-4 rounded-full flex items-center justify-center">0</span>
+          </button>
+        </div>
+
+        <!-- Mobile Menu Controls -->
+        <div class="md:hidden flex items-center space-x-4">
+          <button onclick="navigateTo('cart')" class="relative text-zinc-500 hover:text-red-600 p-2">
+            <i data-lucide="shopping-bag" class="w-6 h-6"></i>
+            <span id="cart-count-badge-mobile" class="hidden absolute top-1 right-1 bg-red-600 text-white text-[10px] font-bold w-4 h-4 rounded-full flex items-center justify-center">0</span>
+          </button>
+          <button onclick="toggleMobileMenu()" class="text-zinc-500 hover:text-zinc-900 dark:hover:text-white p-2">
+            <i id="mobile-menu-icon" data-lucide="menu" class="w-6 h-6"></i>
+          </button>
+        </div>
+      </div>
     </div>
-  );
-}
 
-// --- SUB-VIEWS ---
+    <!-- Mobile Drawer -->
+    <div id="mobile-menu" class="hidden md:hidden bg-white dark:bg-zinc-950 border-b border-zinc-200 dark:border-zinc-800 p-5 absolute w-full shadow-2xl transition-all duration-300">
+      <div class="flex flex-col space-y-4">
+        <form onsubmit="handleSearch(event)" class="relative">
+          <input 
+            type="text" 
+            id="search-input-mobile"
+            placeholder="Search gear..." 
+            class="bg-zinc-100 dark:bg-zinc-900 text-zinc-900 dark:text-white rounded-lg py-3 px-4 w-full focus:outline-none focus:ring-2 focus:ring-red-600"
+          />
+          <button type="submit" class="absolute right-3 top-3 text-zinc-400">
+            <i data-lucide="search" class="w-5 h-5"></i>
+          </button>
+        </form>
+        <button onclick="navigateTo('home'); toggleMobileMenu()" class="text-left font-bold text-lg py-2 border-b border-zinc-100 dark:border-zinc-900 hover:text-red-600">Home</button>
+        <button onclick="navigateTo('shop'); filterByCategory('All'); toggleMobileMenu()" class="text-left font-bold text-lg py-2 border-b border-zinc-100 dark:border-zinc-900 hover:text-red-600">Shop All</button>
+        <button onclick="navigateTo('shop'); filterByCategory('Shoes'); toggleMobileMenu()" class="text-left font-bold text-lg py-2 border-b border-zinc-100 dark:border-zinc-900 hover:text-red-600">Footwear</button>
+        <button onclick="navigateTo('shop'); filterByCategory('Jerseys'); toggleMobileMenu()" class="text-left font-bold text-lg py-2 border-b border-zinc-100 dark:border-zinc-900 hover:text-red-600">Jerseys</button>
+        <div class="flex justify-between py-4">
+          <button onclick="toggleDarkMode(); toggleMobileMenu()" class="flex items-center space-x-2 font-medium text-zinc-600 dark:text-zinc-400 hover:text-zinc-950 dark:hover:text-white">
+            <i data-lucide="sun" class="w-5 h-5"></i>
+            <span>Toggle Theme</span>
+          </button>
+          <button onclick="openWishlistModal(); toggleMobileMenu()" class="flex items-center space-x-2 font-medium text-zinc-600 dark:text-zinc-400 hover:text-zinc-950 dark:hover:text-white">
+            <i data-lucide="heart" class="w-5 h-5 text-red-500"></i>
+            <span>Wishlist (<span id="wishlist-count-mobile">0</span>)</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </nav>
 
-function HomeView({ navigateTo, addToCart, toggleWishlist, wishlist }) {
-  const featuredProducts = PRODUCTS.slice(0, 4);
+  <!-- MAIN VIEWS CONTAINER -->
+  <main class="flex-grow">
 
-  return (
-    <div className="animate-fade-in">
-      {/* Hero Section */}
-      <section className="relative h-[85vh] bg-zinc-900 overflow-hidden">
-        <div className="absolute inset-0">
+    <!-- 1. HOME VIEW -->
+    <div id="home-view" class="view-panel animate-fade-in-up">
+      <!-- Hero Banner -->
+      <section class="relative h-[80vh] min-h-[500px] bg-zinc-900 overflow-hidden">
+        <div class="absolute inset-0">
           <img 
             src="https://images.unsplash.com/photo-1517649763962-0c623066013b?auto=format&fit=crop&q=80&w=2000" 
             alt="Hero Background" 
-            className="w-full h-full object-cover opacity-50 mix-blend-overlay"
+            class="w-full h-full object-cover opacity-50 mix-blend-overlay"
           />
-          <div className="absolute inset-0 bg-gradient-to-r from-zinc-950 via-zinc-950/80 to-transparent"></div>
+          <div class="absolute inset-0 bg-gradient-to-r from-zinc-950 via-zinc-950/80 to-transparent"></div>
         </div>
         
-        <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-full flex items-center">
-          <div className="max-w-2xl">
-            <span className="inline-block py-1 px-3 rounded-full bg-red-600/20 text-red-500 font-bold text-sm tracking-wider uppercase mb-6 backdrop-blur-sm border border-red-500/30">
-              New Collection 2026
+        <div class="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-full flex items-center">
+          <div class="max-w-2xl">
+            <span class="inline-block py-1 px-3 rounded-full bg-red-600/20 text-red-500 font-bold text-xs tracking-wider uppercase mb-6 backdrop-blur-sm border border-red-500/30">
+              New Season Drop
             </span>
-            <h1 className="text-5xl md:text-7xl lg:text-8xl font-black text-white uppercase tracking-tighter leading-none mb-6">
-              Defy Your <br/><span className="text-transparent bg-clip-text bg-gradient-to-r from-red-500 to-orange-500">Limits</span>
+            <h1 class="text-5xl md:text-7xl lg:text-8xl font-black text-white uppercase tracking-tighter leading-none mb-6">
+              Defy Your <br><span class="text-transparent bg-clip-text bg-gradient-to-r from-red-500 to-orange-500">Limits</span>
             </h1>
-            <p className="text-lg md:text-xl text-zinc-300 mb-10 max-w-xl font-medium">
+            <p class="text-lg md:text-xl text-zinc-300 mb-10 max-w-xl font-medium">
               Discover the next generation of performance gear designed for athletes who refuse to settle. Elevate your game today.
             </p>
-            <div className="flex flex-wrap gap-4">
+            <div class="flex flex-wrap gap-4">
               <button 
-                onClick={() => navigateTo('shop')}
-                className="bg-red-600 hover:bg-red-700 text-white font-bold py-4 px-10 rounded-full transition-all transform hover:scale-105 shadow-[0_0_40px_rgba(220,38,38,0.4)] flex items-center"
+                onclick="navigateTo('shop'); filterByCategory('All')"
+                class="bg-red-600 hover:bg-red-700 text-white font-bold py-4 px-10 rounded-full transition-all transform hover:scale-105 shadow-[0_0_40px_rgba(220,38,38,0.4)] flex items-center"
               >
-                Shop Men's <ArrowRight className="ml-2" size={20} />
-              </button>
-              <button 
-                onClick={() => navigateTo('shop')}
-                className="bg-white/10 hover:bg-white/20 text-white backdrop-blur-md border border-white/20 font-bold py-4 px-10 rounded-full transition-all flex items-center"
-              >
-                Shop Women's
+                Explore Shop <i data-lucide="arrow-right" class="ml-2 w-5 h-5"></i>
               </button>
             </div>
           </div>
         </div>
       </section>
 
-      {/* Features Banner */}
-      <section className="border-b border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-950">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-8 text-center md:text-left divide-y md:divide-y-0 md:divide-x divide-zinc-200 dark:divide-zinc-800">
-            <div className="flex flex-col md:flex-row items-center md:justify-center p-4">
-              <Truck className="text-red-600 mb-3 md:mb-0 md:mr-4" size={32} />
+      <!-- Trust Pillars / Promo Highlights -->
+      <section class="border-b border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-950">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-8 text-center md:text-left divide-y md:divide-y-0 md:divide-x divide-zinc-200 dark:divide-zinc-800">
+            <div class="flex flex-col md:flex-row items-center md:justify-center p-4">
+              <i data-lucide="truck" class="text-red-600 mb-3 md:mb-0 md:mr-4 w-10 h-10"></i>
               <div>
-                <h4 className="font-bold text-lg">Free Fast Shipping</h4>
-                <p className="text-zinc-500 dark:text-zinc-400 text-sm">On all orders over $100</p>
+                <h4 class="font-bold text-lg">Free Express Shipping</h4>
+                <p class="text-zinc-500 dark:text-zinc-400 text-sm">On all orders over $100</p>
               </div>
             </div>
-            <div className="flex flex-col md:flex-row items-center md:justify-center p-4">
-              <Shield className="text-red-600 mb-3 md:mb-0 md:mr-4" size={32} />
+            <div class="flex flex-col md:flex-row items-center md:justify-center p-4">
+              <i data-lucide="shield" class="text-red-600 mb-3 md:mb-0 md:mr-4 w-10 h-10"></i>
               <div>
-                <h4 className="font-bold text-lg">30-Day Returns</h4>
-                <p className="text-zinc-500 dark:text-zinc-400 text-sm">Return it if you don't love it</p>
+                <h4 class="font-bold text-lg">Secure Guarantee</h4>
+                <p class="text-zinc-500 dark:text-zinc-400 text-sm">100% encrypted checkout security</p>
               </div>
             </div>
-            <div className="flex flex-col md:flex-row items-center md:justify-center p-4">
-              <CreditCard className="text-red-600 mb-3 md:mb-0 md:mr-4" size={32} />
+            <div class="flex flex-col md:flex-row items-center md:justify-center p-4">
+              <i data-lucide="credit-card" class="text-red-600 mb-3 md:mb-0 md:mr-4 w-10 h-10"></i>
               <div>
-                <h4 className="font-bold text-lg">Secure Checkout</h4>
-                <p className="text-zinc-500 dark:text-zinc-400 text-sm">100% encrypted payment</p>
+                <h4 class="font-bold text-lg">Hassle-Free Returns</h4>
+                <p class="text-zinc-500 dark:text-zinc-400 text-sm">30-day effortless returns policy</p>
               </div>
             </div>
           </div>
         </div>
       </section>
 
-      {/* Featured Categories */}
-      <section className="py-20 bg-zinc-50 dark:bg-zinc-900/50">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex justify-between items-end mb-10">
-            <div>
-              <h2 className="text-3xl md:text-5xl font-black uppercase tracking-tight">Shop by Sport</h2>
-              <p className="text-zinc-500 dark:text-zinc-400 mt-2">Find exactly what you need for your discipline.</p>
-            </div>
+      <!-- Shop by Category Tiles -->
+      <section class="py-20 bg-zinc-100/50 dark:bg-zinc-900/30">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div class="mb-10 text-center">
+            <h2 class="text-3xl md:text-5xl font-black uppercase tracking-tight">Shop by Sport</h2>
+            <p class="text-zinc-500 dark:text-zinc-400 mt-2">Engineered to bring the best performance out of you.</p>
           </div>
           
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-4 md:gap-6">
-            {[
-              { name: 'Running', img: 'https://images.unsplash.com/photo-1461896836934-ffe607ba8211?auto=format&fit=crop&q=80&w=600' },
-              { name: 'Training', img: 'https://images.unsplash.com/photo-1534438327276-14e5300c3a48?auto=format&fit=crop&q=80&w=600' },
-              { name: 'Basketball', img: 'https://images.unsplash.com/photo-1546519638-68e109498ffc?auto=format&fit=crop&q=80&w=600' },
-              { name: 'Football', img: 'https://images.unsplash.com/photo-1579952363873-27f3bade9f55?auto=format&fit=crop&q=80&w=600' }
-            ].map((cat, idx) => (
-              <div 
-                key={idx} 
-                className="relative group rounded-2xl overflow-hidden cursor-pointer aspect-[4/5]"
-                onClick={() => navigateTo('shop')}
-              >
-                <img src={cat.img} alt={cat.name} className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-110" />
-                <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent transition-opacity group-hover:opacity-90"></div>
-                <div className="absolute bottom-6 left-6 right-6 flex justify-between items-center">
-                  <h3 className="text-white font-bold text-xl md:text-2xl uppercase tracking-wider">{cat.name}</h3>
-                  <div className="w-10 h-10 rounded-full bg-white text-black flex items-center justify-center transform translate-x-4 opacity-0 group-hover:translate-x-0 group-hover:opacity-100 transition-all duration-300">
-                    <ArrowRight size={20} />
-                  </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+            <div onclick="navigateTo('shop'); filterByCategory('Running')" class="relative group rounded-2xl overflow-hidden cursor-pointer aspect-[4/5] shadow-lg">
+              <img src="https://images.unsplash.com/photo-1461896836934-ffe607ba8211?auto=format&fit=crop&q=80&w=600" alt="Running Category" class="w-full h-full object-cover transition-transform duration-700 group-hover:scale-110" />
+              <div class="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent"></div>
+              <div class="absolute bottom-6 left-6 right-6 flex justify-between items-center">
+                <h3 class="text-white font-bold text-xl uppercase tracking-wider">Running</h3>
+                <div class="w-10 h-10 rounded-full bg-white text-black flex items-center justify-center transform translate-x-4 opacity-0 group-hover:translate-x-0 group-hover:opacity-100 transition-all duration-300">
+                  <i data-lucide="arrow-right" class="w-5 h-5"></i>
                 </div>
               </div>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* Featured Products */}
-      <section className="py-20 bg-white dark:bg-zinc-950">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex justify-between items-end mb-10">
-            <div>
-              <h2 className="text-3xl md:text-5xl font-black uppercase tracking-tight">Trending Now</h2>
-              <p className="text-zinc-500 dark:text-zinc-400 mt-2">The gear everyone is talking about.</p>
             </div>
-            <button onClick={() => navigateTo('shop')} className="hidden md:flex items-center font-bold hover:text-red-600 transition-colors">
-              View All <ChevronRight size={20} />
+            
+            <div onclick="navigateTo('shop'); filterByCategory('Fitness')" class="relative group rounded-2xl overflow-hidden cursor-pointer aspect-[4/5] shadow-lg">
+              <img src="https://images.unsplash.com/photo-1534438327276-14e5300c3a48?auto=format&fit=crop&q=80&w=600" alt="Training Category" class="w-full h-full object-cover transition-transform duration-700 group-hover:scale-110" />
+              <div class="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent"></div>
+              <div class="absolute bottom-6 left-6 right-6 flex justify-between items-center">
+                <h3 class="text-white font-bold text-xl uppercase tracking-wider">Fitness</h3>
+                <div class="w-10 h-10 rounded-full bg-white text-black flex items-center justify-center transform translate-x-4 opacity-0 group-hover:translate-x-0 group-hover:opacity-100 transition-all duration-300">
+                  <i data-lucide="arrow-right" class="w-5 h-5"></i>
+                </div>
+              </div>
+            </div>
+
+            <div onclick="navigateTo('shop'); filterByCategory('Basketball')" class="relative group rounded-2xl overflow-hidden cursor-pointer aspect-[4/5] shadow-lg">
+              <img src="https://images.unsplash.com/photo-1546519638-68e109498ffc?auto=format&fit=crop&q=80&w=600" alt="Basketball Category" class="w-full h-full object-cover transition-transform duration-700 group-hover:scale-110" />
+              <div class="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent"></div>
+              <div class="absolute bottom-6 left-6 right-6 flex justify-between items-center">
+                <h3 class="text-white font-bold text-xl uppercase tracking-wider">Basketball</h3>
+                <div class="w-10 h-10 rounded-full bg-white text-black flex items-center justify-center transform translate-x-4 opacity-0 group-hover:translate-x-0 group-hover:opacity-100 transition-all duration-300">
+                  <i data-lucide="arrow-right" class="w-5 h-5"></i>
+                </div>
+              </div>
+            </div>
+
+            <div onclick="navigateTo('shop'); filterByCategory('Football')" class="relative group rounded-2xl overflow-hidden cursor-pointer aspect-[4/5] shadow-lg">
+              <img src="https://images.unsplash.com/photo-1579952363873-27f3bade9f55?auto=format&fit=crop&q=80&w=600" alt="Football Category" class="w-full h-full object-cover transition-transform duration-700 group-hover:scale-110" />
+              <div class="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent"></div>
+              <div class="absolute bottom-6 left-6 right-6 flex justify-between items-center">
+                <h3 class="text-white font-bold text-xl uppercase tracking-wider">Football</h3>
+                <div class="w-10 h-10 rounded-full bg-white text-black flex items-center justify-center transform translate-x-4 opacity-0 group-hover:translate-x-0 group-hover:opacity-100 transition-all duration-300">
+                  <i data-lucide="arrow-right" class="w-5 h-5"></i>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Trending Gear Product Grid -->
+      <section class="py-20 bg-white dark:bg-zinc-950">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div class="flex justify-between items-end mb-10">
+            <div>
+              <h2 class="text-3xl md:text-5xl font-black uppercase tracking-tight">Trending Now</h2>
+              <p class="text-zinc-500 dark:text-zinc-400 mt-2">The absolute best apparel, shoes, and sports items.</p>
+            </div>
+            <button onclick="navigateTo('shop')" class="hidden md:flex items-center font-bold text-red-600 hover:text-red-700 transition-colors uppercase tracking-wider text-sm">
+              View All Gear <i data-lucide="chevron-right" class="ml-1 w-5 h-5"></i>
             </button>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8">
-            {featuredProducts.map(product => (
-              <ProductCard 
-                key={product.id} 
-                product={product} 
-                onClick={() => navigateTo('product', product)}
-                onAdd={() => addToCart(product)}
-                onWishlist={() => toggleWishlist(product)}
-                isWishlisted={wishlist.some(i => i.id === product.id)}
-              />
-            ))}
+          <div id="featured-products-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8">
+            <!-- Dynamically populated -->
           </div>
-          <div className="mt-10 text-center md:hidden">
-            <button onClick={() => navigateTo('shop')} className="inline-flex items-center font-bold hover:text-red-600 transition-colors">
-              View All <ChevronRight size={20} />
+          
+          <div class="mt-12 text-center md:hidden">
+            <button onclick="navigateTo('shop')" class="inline-flex items-center font-bold text-red-600 hover:text-red-700 transition-colors uppercase tracking-wider text-sm">
+              View All Gear <i data-lucide="chevron-right" class="ml-1 w-5 h-5"></i>
             </button>
           </div>
         </div>
       </section>
 
-      {/* Promo Banner */}
-      <section className="py-20 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto">
-        <div className="relative rounded-3xl overflow-hidden bg-zinc-900">
-          <div className="absolute inset-0">
+      <!-- Epic Promo Card -->
+      <section class="py-20 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto">
+        <div class="relative rounded-3xl overflow-hidden bg-zinc-900 shadow-2xl">
+          <div class="absolute inset-0">
             <img 
               src="https://images.unsplash.com/photo-1558365849-6ebd8b0454b2?auto=format&fit=crop&q=80&w=1600" 
-              alt="Promo" 
-              className="w-full h-full object-cover opacity-40"
+              alt="Promo Banner Back" 
+              class="w-full h-full object-cover opacity-30"
             />
           </div>
-          <div className="relative z-10 py-20 px-10 md:px-20 flex flex-col md:flex-row items-center justify-between text-center md:text-left">
-            <div className="mb-8 md:mb-0 max-w-lg">
-              <h2 className="text-4xl md:text-6xl font-black text-white uppercase tracking-tighter mb-4">Summer <br/>Training <span className="text-red-500">Sale</span></h2>
-              <p className="text-zinc-300 text-lg mb-8">Get up to 40% off selected training apparel and footwear. Upgrade your summer workout wardrobe.</p>
+          <div class="relative z-10 py-16 px-8 md:px-20 flex flex-col md:flex-row items-center justify-between text-center md:text-left gap-8">
+            <div class="max-w-xl">
+              <h2 class="text-4xl md:text-6xl font-black text-white uppercase tracking-tighter mb-4">Summer <br>Training <span class="text-red-500">Sale</span></h2>
+              <p class="text-zinc-300 text-lg mb-8 leading-relaxed">Upgrade your daily routine with high-grade breathable gym wear, performance metrics, & specialized gear now at 40% off.</p>
               <button 
-                onClick={() => navigateTo('shop')}
-                className="bg-white text-black hover:bg-zinc-200 font-bold py-3 px-8 rounded-full transition-all inline-block"
+                onclick="navigateTo('shop')"
+                class="bg-white hover:bg-zinc-200 text-black font-bold py-4 px-10 rounded-full transition-all duration-300 inline-block transform hover:scale-105"
               >
                 Shop The Sale
               </button>
             </div>
-            {/* Floating Shoe decorative element */}
-            <div className="hidden md:block w-72 h-72 rounded-full border-4 border-red-500/30 flex items-center justify-center p-8 backdrop-blur-sm bg-black/20 transform rotate-12 hover:rotate-0 transition-transform duration-500">
-               <img src="https://images.unsplash.com/photo-1542291026-7eec264c27ff?auto=format&fit=crop&q=80&w=400" className="w-full h-full object-contain drop-shadow-2xl mix-blend-screen" alt="Floating Shoe" />
+            <!-- Decorative Rotated Card -->
+            <div class="hidden lg:block w-72 h-72 rounded-full border-4 border-red-500/30 flex items-center justify-center p-8 backdrop-blur-md bg-black/20 transform rotate-12 hover:rotate-0 transition-all duration-500">
+               <img src="https://images.unsplash.com/photo-1542291026-7eec264c27ff?auto=format&fit=crop&q=80&w=400" class="w-full h-full object-contain drop-shadow-2xl" alt="Floating Shoe" />
             </div>
           </div>
         </div>
       </section>
     </div>
-  );
-}
 
-function ShopView({ searchQuery, activeCategory, setActiveCategory, navigateTo, addToCart, toggleWishlist, wishlist }) {
-  const [priceRange, setPriceRange] = useState(500);
-  const [showFilters, setShowFilters] = useState(false);
-
-  const filteredProducts = useMemo(() => {
-    return PRODUCTS.filter(p => {
-      const matchSearch = p.name.toLowerCase().includes(searchQuery.toLowerCase()) || p.description.toLowerCase().includes(searchQuery.toLowerCase());
-      const matchCat = activeCategory === 'All' || p.category === activeCategory;
-      const matchPrice = p.price <= priceRange;
-      return matchSearch && matchCat && matchPrice;
-    });
-  }, [searchQuery, activeCategory, priceRange]);
-
-  return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 animate-fade-in">
-      {/* Header */}
-      <div className="mb-10 text-center md:text-left">
-        <h1 className="text-4xl md:text-6xl font-black uppercase tracking-tight mb-4">
-          {activeCategory === 'All' ? 'All Gear' : activeCategory}
-        </h1>
-        <p className="text-zinc-500 dark:text-zinc-400">Showing {filteredProducts.length} results</p>
-      </div>
-
-      <div className="flex flex-col lg:flex-row gap-10">
-        {/* Mobile Filter Toggle */}
-        <button 
-          className="lg:hidden flex items-center justify-center w-full bg-zinc-100 dark:bg-zinc-900 py-3 rounded-lg font-bold"
-          onClick={() => setShowFilters(!showFilters)}
-        >
-          <Filter size={20} className="mr-2" /> {showFilters ? 'Hide Filters' : 'Show Filters'}
-        </button>
-
-        {/* Filters Sidebar */}
-        <div className={`lg:w-1/4 flex-shrink-0 space-y-8 ${showFilters ? 'block' : 'hidden lg:block'}`}>
-          {/* Categories */}
-          <div>
-            <h3 className="font-bold text-lg mb-4 uppercase tracking-wider">Categories</h3>
-            <ul className="space-y-3">
-              {CATEGORIES.map(cat => (
-                <li key={cat}>
-                  <button 
-                    onClick={() => setActiveCategory(cat)}
-                    className={`flex items-center justify-between w-full text-left transition-colors ${activeCategory === cat ? 'text-red-600 font-bold' : 'text-zinc-600 dark:text-zinc-400 hover:text-black dark:hover:text-white'}`}
-                  >
-                    <span>{cat}</span>
-                    {activeCategory === cat && <ChevronRight size={16} />}
-                  </button>
-                </li>
-              ))}
-            </ul>
-          </div>
-
-          {/* Price Range */}
-          <div>
-            <h3 className="font-bold text-lg mb-4 uppercase tracking-wider">Max Price: ${priceRange}</h3>
-            <input 
-              type="range" 
-              min="0" 
-              max="500" 
-              value={priceRange} 
-              onChange={(e) => setPriceRange(Number(e.target.value))}
-              className="w-full h-2 bg-zinc-200 dark:bg-zinc-800 rounded-lg appearance-none cursor-pointer accent-red-600"
-            />
-            <div className="flex justify-between text-xs text-zinc-500 mt-2">
-              <span>$0</span>
-              <span>$500+</span>
-            </div>
-          </div>
+    <!-- 2. SHOP VIEW -->
+    <div id="shop-view" class="view-panel hidden animate-fade-in-up">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
+        <!-- Header -->
+        <div class="mb-12 text-center md:text-left">
+          <h1 id="shop-title" class="text-4xl md:text-6xl font-black uppercase tracking-tight mb-4">All Sports Gear</h1>
+          <p id="shop-result-count" class="text-zinc-500 dark:text-zinc-400">Showing 8 results</p>
         </div>
 
-        {/* Product Grid */}
-        <div className="lg:w-3/4">
-          {filteredProducts.length > 0 ? (
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-              {filteredProducts.map(product => (
-                <ProductCard 
-                  key={product.id} 
-                  product={product} 
-                  onClick={() => navigateTo('product', product)}
-                  onAdd={() => addToCart(product)}
-                  onWishlist={() => toggleWishlist(product)}
-                  isWishlisted={wishlist.some(i => i.id === product.id)}
-                />
-              ))}
+        <div class="flex flex-col lg:flex-row gap-10">
+          <!-- Mobile Filters Toggle -->
+          <button 
+            onclick="toggleShopFiltersMobile()"
+            class="lg:hidden flex items-center justify-center w-full bg-zinc-100 dark:bg-zinc-900 py-3 rounded-xl font-bold border border-zinc-200 dark:border-zinc-800"
+          >
+            <i data-lucide="filter" class="w-5 h-5 mr-2"></i> <span id="toggle-filter-btn-text">Show Filters</span>
+          </button>
+
+          <!-- Sidebar Filters -->
+          <div id="shop-filters-sidebar" class="hidden lg:block lg:w-1/4 flex-shrink-0 space-y-8">
+            <!-- Categories -->
+            <div class="border-b border-zinc-200 dark:border-zinc-800 pb-6">
+              <h3 class="font-bold text-lg mb-4 uppercase tracking-wider">Categories</h3>
+              <ul class="space-y-3" id="categories-filter-list">
+                <!-- Populated via script -->
+              </ul>
             </div>
-          ) : (
-            <div className="py-20 text-center bg-zinc-50 dark:bg-zinc-900/30 rounded-2xl border border-zinc-200 dark:border-zinc-800">
-              <Search size={48} className="mx-auto text-zinc-300 dark:text-zinc-700 mb-4" />
-              <h3 className="text-xl font-bold mb-2">No products found</h3>
-              <p className="text-zinc-500">Try adjusting your filters or search query.</p>
-              <button 
-                onClick={() => { setActiveCategory('All'); setPriceRange(500); }}
-                className="mt-6 text-red-600 font-bold hover:underline"
-              >
-                Clear all filters
+
+            <!-- Price Filter -->
+            <div>
+              <div class="flex justify-between items-center mb-4">
+                <h3 class="font-bold text-lg uppercase tracking-wider">Price Range</h3>
+                <span id="price-slider-label" class="font-black text-red-600">$500</span>
+              </div>
+              <input 
+                type="range" 
+                id="price-range-slider"
+                min="0" 
+                max="500" 
+                value="500" 
+                oninput="handlePriceSlider(this.value)"
+                class="w-full h-2 bg-zinc-200 dark:bg-zinc-800 rounded-lg appearance-none cursor-pointer accent-red-600"
+              />
+              <div class="flex justify-between text-xs text-zinc-500 mt-2 font-medium">
+                <span>$0</span>
+                <span>$500+</span>
+              </div>
+            </div>
+            
+            <!-- Quick reset -->
+            <button onclick="resetFilters()" class="w-full bg-zinc-200 hover:bg-zinc-300 dark:bg-zinc-900 dark:hover:bg-zinc-800 py-3 rounded-lg text-sm font-semibold transition-colors">
+              Reset Filters
+            </button>
+          </div>
+
+          <!-- Product Grid -->
+          <div class="lg:w-3/4">
+            <div id="shop-products-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-8">
+              <!-- Dynamically populated -->
+            </div>
+            <!-- Empty state -->
+            <div id="shop-empty-state" class="hidden py-24 text-center bg-zinc-100/50 dark:bg-zinc-900/30 rounded-3xl border border-zinc-200 dark:border-zinc-800 max-w-xl mx-auto">
+              <i data-lucide="search" class="w-12 h-12 mx-auto text-zinc-300 dark:text-zinc-700 mb-4"></i>
+              <h3 class="text-xl font-bold mb-2">No gear found</h3>
+              <p class="text-zinc-500 dark:text-zinc-400">We couldn't find matches. Please clear some filters or type a new query.</p>
+              <button onclick="resetFilters()" class="mt-6 bg-red-600 hover:bg-red-700 text-white font-bold py-3 px-6 rounded-lg shadow-md transition-colors">
+                Clear Filters
               </button>
             </div>
-          )}
+          </div>
         </div>
       </div>
     </div>
-  );
-}
 
-function ProductDetailView({ product, addToCart, toggleWishlist, wishlist, navigateTo }) {
-  const [selectedSize, setSelectedSize] = useState(product.sizes[0]);
-  const [selectedColor, setSelectedColor] = useState(product.colors[0]);
-  const [qty, setQty] = useState(1);
-  const isWishlisted = wishlist.some(i => i.id === product.id);
+    <!-- 3. PRODUCT DETAIL VIEW -->
+    <div id="product-view" class="view-panel hidden animate-fade-in-up">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
+        <!-- Breadcrumbs -->
+        <div class="flex items-center text-sm text-zinc-500 mb-8 space-x-2">
+          <button onclick="navigateTo('home')" class="hover:text-red-600 transition-colors">Home</button>
+          <i data-lucide="chevron-right" class="w-4 h-4"></i>
+          <button onclick="navigateTo('shop')" class="hover:text-red-600 transition-colors">Shop</button>
+          <i data-lucide="chevron-right" class="w-4 h-4"></i>
+          <span id="detail-breadcrumb" class="text-black dark:text-white font-medium truncate">Product Name</span>
+        </div>
 
-  if (!product) return null;
-
-  return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 animate-fade-in">
-      {/* Breadcrumbs */}
-      <div className="flex items-center text-sm text-zinc-500 mb-8 space-x-2">
-        <button onClick={() => navigateTo('home')} className="hover:text-black dark:hover:text-white transition-colors">Home</button>
-        <ChevronRight size={14} />
-        <button onClick={() => navigateTo('shop')} className="hover:text-black dark:hover:text-white transition-colors">Shop</button>
-        <ChevronRight size={14} />
-        <span className="text-black dark:text-white font-medium truncate">{product.name}</span>
-      </div>
-
-      <div className="flex flex-col lg:flex-row gap-12">
-        {/* Image Gallery (Mocked) */}
-        <div className="lg:w-1/2 space-y-4">
-          <div className="relative aspect-square rounded-2xl overflow-hidden bg-zinc-100 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800">
-            <Badge text={product.badge} />
-            <button 
-              onClick={() => toggleWishlist(product)}
-              className="absolute top-4 right-4 z-10 w-10 h-10 bg-white dark:bg-zinc-800 rounded-full flex items-center justify-center shadow-lg hover:text-red-600 transition-colors"
-            >
-              <Heart size={20} className={isWishlisted ? "fill-red-600 text-red-600" : ""} />
-            </button>
-            <img src={product.image} alt={product.name} className="w-full h-full object-cover" />
+        <div class="flex flex-col lg:flex-row gap-12">
+          <!-- Image Section -->
+          <div class="lg:w-1/2 space-y-4">
+            <div class="relative aspect-square rounded-3xl overflow-hidden bg-zinc-100 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800">
+              <span id="detail-badge" class="absolute top-4 left-4 text-xs tracking-wider uppercase px-3 py-1 rounded-sm z-10 bg-yellow-500 text-black font-bold">SALE</span>
+              <button onclick="toggleWishlistSelected()" class="absolute top-4 right-4 z-10 w-12 h-12 bg-white dark:bg-zinc-800 rounded-full flex items-center justify-center shadow-lg hover:text-red-600 transition-all transform hover:scale-110">
+                <i id="detail-wishlist-icon" data-lucide="heart" class="w-5 h-5"></i>
+              </button>
+              <img id="detail-image" src="" alt="Product" class="w-full h-full object-cover" />
+            </div>
+            
+            <div class="grid grid-cols-4 gap-4" id="detail-thumbnails">
+              <!-- Dynamically rendered visual thumbnail placeholders -->
+            </div>
           </div>
-          <div className="grid grid-cols-4 gap-4">
-             {/* Thumbnail mocks */}
-            {[1,2,3,4].map(i => (
-              <div key={i} className={`aspect-square rounded-xl overflow-hidden border-2 cursor-pointer ${i===1 ? 'border-red-600' : 'border-transparent opacity-60 hover:opacity-100'}`}>
-                <img src={product.image} alt="thumbnail" className="w-full h-full object-cover" />
+
+          <!-- Product Info & Actions -->
+          <div class="lg:w-1/2 flex flex-col justify-between">
+            <div>
+              <div class="mb-6">
+                <h1 id="detail-name" class="text-4xl md:text-5xl font-black uppercase tracking-tight mb-4 leading-none">Velocity Pro boots</h1>
+                <div class="flex items-center space-x-6">
+                  <span id="detail-price" class="text-3xl font-black text-red-600">$249.99</span>
+                  <div class="flex items-center text-yellow-500">
+                    <i data-lucide="star" class="fill-current w-5 h-5"></i>
+                    <span id="detail-rating" class="text-zinc-600 dark:text-zinc-400 text-sm ml-2 font-bold">4.9 (342 reviews)</span>
+                  </div>
+                </div>
               </div>
-            ))}
+
+              <p id="detail-description" class="text-zinc-600 dark:text-zinc-400 text-lg leading-relaxed mb-8">
+                Detailed sports gear item context goes here. Specially modeled and detailed.
+              </p>
+
+              <div class="space-y-6 border-y border-zinc-200 dark:border-zinc-800 py-6 mb-8">
+                <!-- Color Selectors -->
+                <div>
+                  <h4 class="font-bold uppercase tracking-wider text-sm mb-3">Color Options</h4>
+                  <div id="detail-colors-container" class="flex space-x-3">
+                    <!-- Populated via JS -->
+                  </div>
+                </div>
+
+                <!-- Size Selectors -->
+                <div>
+                  <div class="flex justify-between items-center mb-3">
+                    <h4 class="font-bold uppercase tracking-wider text-sm">Select Size</h4>
+                    <button class="text-xs text-zinc-500 underline hover:text-red-600 font-medium">Sizing Charts</button>
+                  </div>
+                  <div id="detail-sizes-container" class="flex flex-wrap gap-3">
+                    <!-- Populated via JS -->
+                  </div>
+                </div>
+
+                <!-- Quantity Control -->
+                <div>
+                   <h4 class="font-bold uppercase tracking-wider text-sm mb-3">Quantity</h4>
+                   <div class="flex items-center border border-zinc-200 dark:border-zinc-800 rounded-xl w-32 bg-white dark:bg-zinc-900 shadow-sm overflow-hidden">
+                     <button onclick="adjustDetailQty(-1)" class="w-10 h-12 flex items-center justify-center hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors"><i data-lucide="minus" class="w-4 h-4"></i></button>
+                     <span id="detail-qty-label" class="flex-1 text-center font-bold text-lg">1</span>
+                     <button onclick="adjustDetailQty(1)" class="w-10 h-12 flex items-center justify-center hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors"><i data-lucide="plus" class="w-4 h-4"></i></button>
+                   </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Action Buttons -->
+            <div class="flex flex-col sm:flex-row gap-4 mt-6">
+              <button 
+                onclick="addSelectedToCart()"
+                class="flex-1 bg-red-600 hover:bg-red-700 text-white font-bold py-4 px-8 rounded-full transition-all shadow-lg shadow-red-600/30 flex items-center justify-center transform hover:scale-[1.02]"
+              >
+                <i data-lucide="shopping-bag" class="mr-2 w-5 h-5"></i> Add to Basket
+              </button>
+              <button 
+                onclick="quickCheckoutSelected()"
+                class="flex-1 bg-zinc-950 dark:bg-white text-white dark:text-zinc-950 hover:bg-zinc-800 dark:hover:bg-zinc-200 font-bold py-4 px-8 rounded-full transition-all flex items-center justify-center transform hover:scale-[1.02]"
+              >
+                Instant Checkout
+              </button>
+            </div>
           </div>
         </div>
 
-        {/* Product Info */}
-        <div className="lg:w-1/2 flex flex-col pt-4">
-          <div className="mb-8">
-            <h1 className="text-4xl md:text-5xl font-black uppercase tracking-tight mb-4">{product.name}</h1>
-            <div className="flex items-center space-x-4 mb-4">
-              <span className="text-3xl font-bold">${product.price.toFixed(2)}</span>
-              <div className="flex items-center text-yellow-500">
-                <Star size={18} className="fill-current" />
-                <span className="text-zinc-600 dark:text-zinc-400 text-sm ml-1 font-medium">{product.rating} ({product.reviews} reviews)</span>
-              </div>
+        <!-- Spec Highlights -->
+        <section class="mt-20 border-t border-zinc-200 dark:border-zinc-800 pt-16">
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-12">
+            <div class="bg-zinc-100/50 dark:bg-zinc-900/30 p-8 rounded-2xl border border-zinc-200/50 dark:border-zinc-800/50">
+              <i data-lucide="activity" class="text-red-600 w-10 h-10 mb-4"></i>
+              <h3 class="font-bold text-xl mb-2">Maximum Efficiency</h3>
+              <p class="text-zinc-500 dark:text-zinc-400 text-sm">Engineered after biomechanical tests to ensure perfect traction, comfort, and zero energy loss.</p>
             </div>
-            <p className="text-zinc-600 dark:text-zinc-400 text-lg leading-relaxed">{product.description}</p>
-          </div>
-
-          <div className="space-y-6 mb-8 border-y border-zinc-200 dark:border-zinc-800 py-6">
-            {/* Colors */}
-            <div>
-              <h4 className="font-bold uppercase tracking-wider mb-3">Color</h4>
-              <div className="flex space-x-3">
-                {product.colors.map(color => (
-                  <button 
-                    key={color} 
-                    onClick={() => setSelectedColor(color)}
-                    className={`w-10 h-10 rounded-full border-2 focus:outline-none ${color} ${selectedColor === color ? 'border-red-600 ring-2 ring-red-600/30' : 'border-transparent'}`}
-                  ></button>
-                ))}
-              </div>
+            <div class="bg-zinc-100/50 dark:bg-zinc-900/30 p-8 rounded-2xl border border-zinc-200/50 dark:border-zinc-800/50">
+              <i data-lucide="wind" class="text-red-600 w-10 h-10 mb-4"></i>
+              <h3 class="font-bold text-xl mb-2">Aerodynamic Venting</h3>
+              <p class="text-zinc-500 dark:text-zinc-400 text-sm">Advanced proprietary breathing mesh regulates temperature during extreme peak loads.</p>
             </div>
-
-            {/* Sizes */}
-            <div>
-              <div className="flex justify-between items-center mb-3">
-                <h4 className="font-bold uppercase tracking-wider">Size</h4>
-                <button className="text-sm text-zinc-500 underline hover:text-black dark:hover:text-white">Size Guide</button>
-              </div>
-              <div className="flex flex-wrap gap-3">
-                {product.sizes.map(size => (
-                  <button 
-                    key={size}
-                    onClick={() => setSelectedSize(size)}
-                    className={`px-5 py-3 rounded-lg font-bold border transition-all ${selectedSize === size ? 'border-red-600 bg-red-600/10 text-red-600' : 'border-zinc-200 dark:border-zinc-800 hover:border-black dark:hover:border-white'}`}
-                  >
-                    {size}
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            {/* Quantity */}
-            <div>
-               <h4 className="font-bold uppercase tracking-wider mb-3">Quantity</h4>
-               <div className="flex items-center border border-zinc-200 dark:border-zinc-800 rounded-lg w-32">
-                 <button onClick={() => setQty(Math.max(1, qty-1))} className="w-10 h-12 flex items-center justify-center hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors"><Minus size={16}/></button>
-                 <span className="flex-1 text-center font-bold">{qty}</span>
-                 <button onClick={() => setQty(qty+1)} className="w-10 h-12 flex items-center justify-center hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors"><Plus size={16}/></button>
-               </div>
+            <div class="bg-zinc-100/50 dark:bg-zinc-900/30 p-8 rounded-2xl border border-zinc-200/50 dark:border-zinc-800/50">
+              <i data-lucide="recycle" class="text-red-600 w-10 h-10 mb-4"></i>
+              <h3 class="font-bold text-xl mb-2">Sustainable Design</h3>
+              <p class="text-zinc-500 dark:text-zinc-400 text-sm">Crafted using premium high-grade recycled materials without compromising overall performance.</p>
             </div>
           </div>
-
-          {/* Action Buttons */}
-          <div className="flex flex-col sm:flex-row gap-4 mt-auto">
-            <button 
-              onClick={() => addToCart(product, qty, selectedSize, selectedColor)}
-              className="flex-1 bg-red-600 hover:bg-red-700 text-white font-bold py-4 px-8 rounded-full transition-all shadow-lg shadow-red-600/20 flex items-center justify-center"
-            >
-              <ShoppingBag className="mr-2" size={20} /> Add to Cart
-            </button>
-            <button 
-              className="flex-1 bg-zinc-900 hover:bg-black dark:bg-white dark:text-black dark:hover:bg-zinc-200 text-white font-bold py-4 px-8 rounded-full transition-all flex items-center justify-center"
-            >
-              Buy it Now
-            </button>
-          </div>
-          
-          <div className="mt-8 flex items-center text-sm text-zinc-500 space-x-6 justify-center sm:justify-start">
-             <div className="flex items-center"><Truck size={16} className="mr-2"/> Free Shipping</div>
-             <div className="flex items-center"><Shield size={16} className="mr-2"/> Lifetime Warranty</div>
-          </div>
-        </div>
-      </div>
-      
-      {/* Related Products (Mocked by taking random 4) */}
-      <div className="mt-24">
-        <h2 className="text-3xl font-black uppercase tracking-tight mb-8">You May Also Like</h2>
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-            {PRODUCTS.slice(4, 8).map(p => (
-               <ProductCard 
-                 key={p.id} 
-                 product={p} 
-                 onClick={() => {
-                   setSelectedSize(p.sizes[0]);
-                   setSelectedColor(p.colors[0]);
-                   setQty(1);
-                   navigateTo('product', p);
-                 }}
-                 onAdd={() => addToCart(p)}
-                 onWishlist={() => toggleWishlist(p)}
-                 isWishlisted={wishlist.some(i => i.id === p.id)}
-               />
-            ))}
-        </div>
+        </section>
       </div>
     </div>
-  );
-}
 
-function CartView({ cart, setCart, navigateTo }) {
-  const [isCheckingOut, setIsCheckingOut] = useState(false);
-  const subtotal = cart.reduce((sum, item) => sum + (item.price * item.quantity), 0);
-  const shipping = subtotal > 100 || subtotal === 0 ? 0 : 15;
-  const total = subtotal + shipping;
-
-  const updateQuantity = (index, delta) => {
-    setCart(prev => {
-      const newCart = [...prev];
-      const newQty = newCart[index].quantity + delta;
-      if (newQty <= 0) {
-        return newCart.filter((_, i) => i !== index);
-      }
-      newCart[index].quantity = newQty;
-      return newCart;
-    });
-  };
-
-  const removeItem = (index) => {
-    setCart(prev => prev.filter((_, i) => i !== index));
-  };
-
-  const handleCheckout = () => {
-    setIsCheckingOut(true);
-    // Mock checkout process
-    setTimeout(() => {
-      setCart([]);
-      setIsCheckingOut(false);
-      alert("Order placed successfully! (Mock Checkout)");
-      navigateTo('home');
-    }, 2000);
-  };
-
-  return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 animate-fade-in">
-      <h1 className="text-4xl font-black uppercase tracking-tight mb-10">Your Cart</h1>
-      
-      {cart.length === 0 ? (
-        <div className="py-20 text-center bg-zinc-50 dark:bg-zinc-900/30 rounded-3xl border border-zinc-200 dark:border-zinc-800">
-          <ShoppingBag size={64} className="mx-auto text-zinc-300 dark:text-zinc-700 mb-6" />
-          <h2 className="text-2xl font-bold mb-4">Your cart is empty</h2>
-          <p className="text-zinc-500 mb-8 max-w-md mx-auto">Looks like you haven't added any gear to your cart yet. Discover our premium collections.</p>
+    <!-- 4. CART VIEW -->
+    <div id="cart-view" class="view-panel hidden animate-fade-in-up">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
+        <h1 class="text-4xl font-black uppercase tracking-tight mb-10">Your Basket</h1>
+        
+        <div id="cart-empty-state" class="hidden py-24 text-center bg-zinc-100/50 dark:bg-zinc-900/30 rounded-3xl border border-zinc-200 dark:border-zinc-800 max-w-xl mx-auto">
+          <i data-lucide="shopping-bag" class="w-16 h-16 mx-auto text-zinc-300 dark:text-zinc-700 mb-6"></i>
+          <h2 class="text-2xl font-bold mb-4">Your basket is empty</h2>
+          <p class="text-zinc-500 dark:text-zinc-400 mb-8 max-w-md mx-auto">Explore outstanding sports gear, shoes, and championship accessories and add them to your cart.</p>
           <button 
-            onClick={() => navigateTo('shop')}
-            className="bg-red-600 hover:bg-red-700 text-white font-bold py-4 px-10 rounded-full transition-all"
+            onclick="navigateTo('shop')"
+            class="bg-red-600 hover:bg-red-700 text-white font-bold py-4 px-10 rounded-full transition-all shadow-lg"
           >
             Start Shopping
           </button>
         </div>
-      ) : (
-        <div className="flex flex-col lg:flex-row gap-12">
-          {/* Cart Items */}
-          <div className="lg:w-2/3">
-            <div className="bg-white dark:bg-zinc-950 rounded-2xl border border-zinc-200 dark:border-zinc-800 divide-y divide-zinc-200 dark:divide-zinc-800 overflow-hidden shadow-sm">
-              {cart.map((item, index) => (
-                <div key={index} className="p-6 flex flex-col sm:flex-row items-start sm:items-center gap-6 group hover:bg-zinc-50 dark:hover:bg-zinc-900/50 transition-colors">
-                  <div className="w-24 h-24 sm:w-32 sm:h-32 flex-shrink-0 rounded-xl overflow-hidden bg-zinc-100 dark:bg-zinc-900 cursor-pointer" onClick={() => navigateTo('product', item)}>
-                    <img src={item.image} alt={item.name} className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500" />
-                  </div>
-                  
-                  <div className="flex-1 flex flex-col">
-                    <div className="flex justify-between items-start mb-1">
-                      <h3 className="font-bold text-lg cursor-pointer hover:text-red-600 transition-colors" onClick={() => navigateTo('product', item)}>{item.name}</h3>
-                      <button onClick={() => removeItem(index)} className="text-zinc-400 hover:text-red-600 transition-colors p-1"><X size={20}/></button>
-                    </div>
-                    
-                    <p className="text-zinc-500 text-sm mb-4">
-                      {item.color && <span className="mr-3">Color: <span className={`inline-block w-3 h-3 rounded-full ${item.color} ml-1 align-middle border border-zinc-300`}></span></span>}
-                      {item.size && <span>Size: {item.size}</span>}
-                    </p>
-                    
-                    <div className="flex justify-between items-end mt-auto">
-                      <div className="flex items-center border border-zinc-200 dark:border-zinc-700 rounded-lg bg-white dark:bg-zinc-900 shadow-sm">
-                        <button onClick={() => updateQuantity(index, -1)} className="w-8 h-8 flex items-center justify-center hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors"><Minus size={14}/></button>
-                        <span className="w-8 text-center font-bold text-sm">{item.quantity}</span>
-                        <button onClick={() => updateQuantity(index, 1)} className="w-8 h-8 flex items-center justify-center hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors"><Plus size={14}/></button>
-                      </div>
-                      <span className="font-bold text-lg">${(item.price * item.quantity).toFixed(2)}</span>
-                    </div>
-                  </div>
-                </div>
-              ))}
+
+        <div id="cart-content" class="flex flex-col lg:flex-row gap-12">
+          <!-- Cart Items -->
+          <div class="lg:w-2/3">
+            <div id="cart-items-container" class="bg-white dark:bg-zinc-950 rounded-2xl border border-zinc-200 dark:border-zinc-800 divide-y divide-zinc-200 dark:divide-zinc-800 overflow-hidden shadow-sm">
+              <!-- Rendered Dynamically via JS -->
             </div>
           </div>
 
-          {/* Order Summary */}
-          <div className="lg:w-1/3">
-            <div className="bg-zinc-50 dark:bg-zinc-900/50 rounded-2xl p-8 border border-zinc-200 dark:border-zinc-800 sticky top-28">
-              <h2 className="text-2xl font-bold uppercase tracking-tight mb-6">Order Summary</h2>
+          <!-- Order Summary -->
+          <div class="lg:w-1/3">
+            <div class="bg-zinc-100/50 dark:bg-zinc-900/30 rounded-2xl p-8 border border-zinc-200 dark:border-zinc-800 sticky top-28 shadow-sm">
+              <h2 class="text-2xl font-bold uppercase tracking-tight mb-6">Order Summary</h2>
               
-              <div className="space-y-4 mb-6 text-sm">
-                <div className="flex justify-between">
-                  <span className="text-zinc-500">Subtotal</span>
-                  <span className="font-medium">${subtotal.toFixed(2)}</span>
+              <div class="space-y-4 mb-6 text-sm font-medium">
+                <div class="flex justify-between">
+                  <span class="text-zinc-500">Subtotal</span>
+                  <span id="cart-subtotal" class="font-bold text-zinc-900 dark:text-white">$0.00</span>
                 </div>
-                <div className="flex justify-between">
-                  <span className="text-zinc-500">Shipping</span>
-                  <span className="font-medium">{shipping === 0 ? 'Free' : `$${shipping.toFixed(2)}`}</span>
+                <div class="flex justify-between">
+                  <span class="text-zinc-500">Shipping</span>
+                  <span id="cart-shipping" class="font-bold text-zinc-900 dark:text-white">Free</span>
                 </div>
-                <div className="flex justify-between">
-                  <span className="text-zinc-500">Tax</span>
-                  <span className="font-medium">Calculated at checkout</span>
+                <div class="flex justify-between">
+                  <span class="text-zinc-500">Est. Taxes</span>
+                  <span class="text-zinc-400 dark:text-zinc-600">Calculated on checkout</span>
                 </div>
               </div>
               
-              <div className="border-t border-zinc-200 dark:border-zinc-700 pt-4 mb-8 flex justify-between items-center">
-                <span className="font-bold text-lg">Total</span>
-                <span className="font-black text-2xl">${total.toFixed(2)}</span>
+              <div class="border-t border-zinc-200 dark:border-zinc-800 pt-4 mb-8 flex justify-between items-center">
+                <span class="font-bold text-lg uppercase tracking-tight text-zinc-700 dark:text-zinc-300">Total</span>
+                <span id="cart-total" class="font-black text-3xl text-red-600">$0.00</span>
               </div>
               
               <button 
-                onClick={handleCheckout}
-                disabled={isCheckingOut}
-                className={`w-full bg-red-600 hover:bg-red-700 text-white font-bold py-4 rounded-xl transition-all flex items-center justify-center shadow-lg shadow-red-600/20 ${isCheckingOut ? 'opacity-75 cursor-not-allowed' : ''}`}
+                onclick="openCheckoutModal()"
+                class="w-full bg-red-600 hover:bg-red-700 text-white font-bold py-4 rounded-xl transition-all flex items-center justify-center shadow-lg shadow-red-600/20 transform hover:scale-[1.01]"
               >
-                {isCheckingOut ? (
-                  <span className="flex items-center"><div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin mr-2"></div> Processing...</span>
-                ) : (
-                  <>Checkout <ArrowRight size={18} className="ml-2" /></>
-                )}
+                Proceed To Checkout <i data-lucide="arrow-right" class="ml-2 w-5 h-5"></i>
               </button>
 
-              <div className="mt-6 flex items-center justify-center space-x-2 text-zinc-400 text-xs">
-                <Shield size={14} />
-                <span>Secure encrypted checkout</span>
+              <div class="mt-6 flex items-center justify-center space-x-2 text-zinc-400 text-xs font-semibold uppercase tracking-wider">
+                <i data-lucide="shield" class="w-4 h-4 text-green-500"></i>
+                <span>Secure SSL Check-out</span>
               </div>
             </div>
           </div>
         </div>
-      )}
-    </div>
-  );
-}
-
-// Utility Component: Product Card used across views
-function ProductCard({ product, onClick, onAdd, onWishlist, isWishlisted }) {
-  return (
-    <div className="group flex flex-col bg-white dark:bg-zinc-900 rounded-2xl overflow-hidden border border-zinc-100 dark:border-zinc-800 shadow-sm hover:shadow-xl transition-all duration-300 transform hover:-translate-y-1">
-      <div className="relative aspect-square overflow-hidden cursor-pointer bg-zinc-100 dark:bg-zinc-950" onClick={onClick}>
-        <Badge text={product.badge} />
-        
-        {/* Hover overlay actions */}
-        <div className="absolute top-4 right-4 z-10 flex flex-col space-y-2 translate-x-10 opacity-0 group-hover:translate-x-0 group-hover:opacity-100 transition-all duration-300">
-           <button 
-             onClick={(e) => { e.stopPropagation(); onWishlist(); }}
-             className="w-10 h-10 bg-white dark:bg-zinc-800 rounded-full flex items-center justify-center shadow-md hover:text-red-600 transition-colors"
-           >
-             <Heart size={18} className={isWishlisted ? "fill-red-600 text-red-600" : ""} />
-           </button>
-           <button 
-             onClick={(e) => { e.stopPropagation(); onClick(); }}
-             className="w-10 h-10 bg-white dark:bg-zinc-800 rounded-full flex items-center justify-center shadow-md hover:text-black dark:hover:text-white text-zinc-500 transition-colors"
-           >
-             <Search size={18} />
-           </button>
-        </div>
-
-        <img 
-          src={product.image} 
-          alt={product.name} 
-          className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-110"
-        />
-        
-        {/* Quick Add Button */}
-        <div className="absolute bottom-0 left-0 right-0 p-4 translate-y-full group-hover:translate-y-0 transition-transform duration-300">
-           <button 
-             onClick={(e) => { e.stopPropagation(); onAdd(); }}
-             className="w-full bg-black dark:bg-white text-white dark:text-black font-bold py-3 rounded-xl hover:bg-red-600 dark:hover:bg-red-600 dark:hover:text-white transition-colors flex justify-center items-center backdrop-blur-md bg-opacity-90 dark:bg-opacity-90"
-           >
-             <ShoppingBag size={18} className="mr-2" /> Quick Add
-           </button>
-        </div>
       </div>
-      
-      <div className="p-5 flex-1 flex flex-col cursor-pointer" onClick={onClick}>
-        <span className="text-xs text-zinc-500 dark:text-zinc-400 font-medium uppercase tracking-wider mb-2">{product.category}</span>
-        <h3 className="font-bold text-lg mb-2 line-clamp-1 group-hover:text-red-600 transition-colors">{product.name}</h3>
-        
-        <div className="mt-auto flex justify-between items-center">
-          <span className="font-black text-xl">${product.price.toFixed(2)}</span>
-          <div className="flex items-center text-yellow-500">
-            <Star size={14} className="fill-current" />
-            <span className="text-xs text-zinc-500 ml-1 font-medium">{product.rating}</span>
+    </div>
+
+  </main>
+
+  <!-- CUSTOM SECURE CHECKOUT MODAL -->
+  <div id="checkout-modal" class="fixed inset-0 z-50 flex items-center justify-center hidden bg-black/70 backdrop-blur-sm p-4">
+    <div class="bg-white dark:bg-zinc-950 w-full max-w-lg rounded-2xl overflow-hidden shadow-2xl border border-zinc-200 dark:border-zinc-800 transform scale-95 opacity-0 transition-all duration-300">
+      <div class="p-6 border-b border-zinc-200 dark:border-zinc-800 flex justify-between items-center">
+        <h3 class="font-black text-2xl uppercase tracking-tight">Secure checkout</h3>
+        <button onclick="closeCheckoutModal()" class="text-zinc-400 hover:text-zinc-600 dark:hover:text-zinc-200"><i data-lucide="x" class="w-6 h-6"></i></button>
+      </div>
+      <form onsubmit="executeCheckout(event)" class="p-6 space-y-4">
+        <div>
+          <label class="block text-xs font-bold uppercase tracking-wider mb-2 text-zinc-500">Full Name</label>
+          <input required type="text" class="w-full bg-zinc-100 dark:bg-zinc-900 border-none rounded-lg p-3 text-sm focus:ring-2 focus:ring-red-600 outline-none" placeholder="Jordan Carter">
+        </div>
+        <div>
+          <label class="block text-xs font-bold uppercase tracking-wider mb-2 text-zinc-500">Email Address</label>
+          <input required type="email" class="w-full bg-zinc-100 dark:bg-zinc-900 border-none rounded-lg p-3 text-sm focus:ring-2 focus:ring-red-600 outline-none" placeholder="jordan@velocity.com">
+        </div>
+        <div>
+          <label class="block text-xs font-bold uppercase tracking-wider mb-2 text-zinc-500">Shipping Address</label>
+          <input required type="text" class="w-full bg-zinc-100 dark:bg-zinc-900 border-none rounded-lg p-3 text-sm focus:ring-2 focus:ring-red-600 outline-none" placeholder="123 Performance Way, New York, NY">
+        </div>
+        <div class="grid grid-cols-2 gap-4">
+          <div>
+            <label class="block text-xs font-bold uppercase tracking-wider mb-2 text-zinc-500">Card Number</label>
+            <input required type="text" maxlength="19" class="w-full bg-zinc-100 dark:bg-zinc-900 border-none rounded-lg p-3 text-sm focus:ring-2 focus:ring-red-600 outline-none" placeholder="4111 2222 3333 4444">
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label class="block text-xs font-bold uppercase tracking-wider mb-2 text-zinc-500">Expiry</label>
+              <input required type="text" maxlength="5" class="w-full bg-zinc-100 dark:bg-zinc-900 border-none rounded-lg p-3 text-sm focus:ring-2 focus:ring-red-600 outline-none" placeholder="MM/YY">
+            </div>
+            <div>
+              <label class="block text-xs font-bold uppercase tracking-wider mb-2 text-zinc-500">CVC</label>
+              <input required type="password" maxlength="3" class="w-full bg-zinc-100 dark:bg-zinc-900 border-none rounded-lg p-3 text-sm focus:ring-2 focus:ring-red-600 outline-none" placeholder="***">
+            </div>
           </div>
         </div>
+        
+        <div class="border-t border-zinc-200 dark:border-zinc-800 pt-6 mt-6 flex justify-between items-center">
+          <div>
+            <span class="block text-xs font-bold text-zinc-500 uppercase tracking-wider">Grand Total</span>
+            <span id="checkout-total-price" class="text-2xl font-black text-red-600">$0.00</span>
+          </div>
+          <button type="submit" id="checkout-pay-btn" class="bg-red-600 hover:bg-red-700 text-white font-bold py-3.5 px-8 rounded-xl shadow-lg shadow-red-600/20 transition-all flex items-center justify-center">
+            Complete Order <i data-lucide="check-circle" class="ml-2 w-5 h-5"></i>
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- WISHLIST MODAL -->
+  <div id="wishlist-modal" class="fixed inset-0 z-50 flex items-center justify-center hidden bg-black/70 backdrop-blur-sm p-4">
+    <div class="bg-white dark:bg-zinc-950 w-full max-w-xl rounded-2xl overflow-hidden shadow-2xl border border-zinc-200 dark:border-zinc-800 transform scale-95 opacity-0 transition-all duration-300">
+      <div class="p-6 border-b border-zinc-200 dark:border-zinc-800 flex justify-between items-center">
+        <h3 class="font-black text-2xl uppercase tracking-tight flex items-center"><i data-lucide="heart" class="text-red-600 mr-2 w-6 h-6 fill-current"></i> Your Wishlist</h3>
+        <button onclick="closeWishlistModal()" class="text-zinc-400 hover:text-zinc-600 dark:hover:text-zinc-200"><i data-lucide="x" class="w-6 h-6"></i></button>
+      </div>
+      <div id="wishlist-items-container" class="p-6 space-y-4 max-h-[60vh] overflow-y-auto divide-y divide-zinc-200 dark:divide-zinc-800">
+        <!-- Dynamically populated -->
       </div>
     </div>
-  );
-}
+  </div>
+
+  <!-- FOOTER -->
+  <footer class="bg-zinc-950 text-zinc-400 py-16 border-t border-zinc-900">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="grid grid-cols-1 md:grid-cols-4 gap-12">
+        <div class="col-span-1 md:col-span-1">
+          <div class="flex items-center cursor-pointer mb-6" onclick="navigateTo('home')">
+            <div class="w-8 h-8 bg-red-600 rounded-lg flex items-center justify-center transform -skew-x-12 mr-3">
+              <i data-lucide="trending-up" class="text-white w-5 h-5"></i>
+            </div>
+            <span class="font-black text-xl tracking-tighter uppercase italic text-white">Velocity</span>
+          </div>
+          <p class="text-sm mb-6">Equipping athletes of all levels with premium gear to achieve maximum performance and break boundaries.</p>
+          <div class="flex space-x-4">
+            <a href="#" class="w-10 h-10 rounded-full bg-zinc-900 flex items-center justify-center hover:bg-red-600 hover:text-white transition-colors cursor-pointer text-sm font-bold">In</a>
+            <a href="#" class="w-10 h-10 rounded-full bg-zinc-900 flex items-center justify-center hover:bg-red-600 hover:text-white transition-colors cursor-pointer text-sm font-bold">Tw</a>
+            <a href="#" class="w-10 h-10 rounded-full bg-zinc-900 flex items-center justify-center hover:bg-red-600 hover:text-white transition-colors cursor-pointer text-sm font-bold">Fb</a>
+          </div>
+        </div>
+        
+        <div>
+          <h4 class="text-white font-bold mb-6 uppercase tracking-wider text-sm">Shop</h4>
+          <ul class="space-y-4 text-sm">
+            <li><a href="#" onclick="navigateTo('shop'); filterByCategory('All')" class="hover:text-white transition-colors">New Arrivals</a></li>
+            <li><a href="#" onclick="navigateTo('shop'); filterByCategory('All')" class="hover:text-white transition-colors">Bestsellers</a></li>
+            <li><a href="#" onclick="navigateTo('shop'); filterByCategory('Shoes')" class="hover:text-white transition-colors">Footwear</a></li>
+            <li><a href="#" onclick="navigateTo('shop'); filterByCategory('Jerseys')" class="hover:text-white transition-colors">Apparel</a></li>
+          </ul>
+        </div>
+
+        <div>
+          <h4 class="text-white font-bold mb-6 uppercase tracking-wider text-sm">Support</h4>
+          <ul class="space-y-4 text-sm">
+            <li><a href="#" class="hover:text-white transition-colors">Help Center</a></li>
+            <li><a href="#" class="hover:text-white transition-colors">Order Status</a></li>
+            <li><a href="#" class="hover:text-white transition-colors">Returns & Exchanges</a></li>
+            <li><a href="#" class="hover:text-white transition-colors">Shipping Info</a></li>
+          </ul>
+        </div>
+
+        <div>
+          <h4 class="text-white font-bold mb-6 uppercase tracking-wider text-sm">Newsletter</h4>
+          <p class="text-sm mb-4">Subscribe for exclusive offers, new drops, and expert training tips.</p>
+          <form class="flex" onsubmit="event.preventDefault(); showToastNotification('Successfully Subscribed!')">
+            <input required type="email" placeholder="Email address" class="bg-zinc-900 border-none rounded-l-lg py-3 px-4 w-full focus:outline-none focus:ring-1 focus:ring-red-600 text-white placeholder-zinc-600 text-sm" />
+            <button type="submit" class="bg-red-600 hover:bg-red-700 text-white px-4 rounded-r-lg transition-colors">
+              <i data-lucide="arrow-right" class="w-5 h-5"></i>
+            </button>
+          </form>
+        </div>
+      </div>
+      <div class="border-t border-zinc-900 mt-16 pt-8 flex flex-col md:flex-row justify-between items-center text-xs">
+        <p>&copy; 2026 Velocity Sports. All rights reserved.</p>
+        <div class="flex space-x-4 mt-4 md:mt-0">
+          <a href="#" class="hover:text-white">Privacy Policy</a>
+          <a href="#" class="hover:text-white">Terms of Service</a>
+        </div>
+      </div>
+    </div>
+  </footer>
+
+  <!-- SYSTEM ENGINE SCRIPT (State, Routing, Filters) -->
+  <script>
+    // --- STATE CONFIG ---
+    let currentView = 'home';
+    let cart = [];
+    let wishlist = [];
+    let isDarkMode = false;
+    let searchQuery = '';
+    let activeCategory = 'All';
+    let selectedProduct = null;
+    let selectedSize = '';
+    let selectedColor = '';
+    let detailQty = 1;
+    let priceRange = 500;
+    let showFiltersMobile = false;
+
+    // --- MOCK PRODUCT DATA ---
+    const CATEGORIES = ['All', 'Shoes', 'Jerseys', 'Fitness', 'Running', 'Basketball', 'Football'];
+
+    const PRODUCTS = [
+      {
+        id: 1,
+        name: "Velocity Pro Elite Football Boots",
+        category: "Shoes",
+        price: 249.99,
+        rating: 4.9,
+        reviews: 342,
+        image: "https://images.unsplash.com/photo-1611558709798-e009c8fd7706?auto=format&fit=crop&q=80&w=800",
+        description: "Engineered for explosive speed and precision. Features a lightweight carbon-fiber plate and dynamic fit collar for ultimate lockdown.",
+        badge: "Bestseller",
+        colors: ['red', 'black', 'blue'],
+        sizes: ['8', '9', '10', '11', '12']
+      },
+      {
+        id: 2,
+        name: "AeroGlide Ultralight Running Shoes",
+        category: "Running",
+        price: 189.99,
+        rating: 4.8,
+        reviews: 856,
+        image: "https://images.unsplash.com/photo-1542291026-7eec264c27ff?auto=format&fit=crop&q=80&w=800",
+        description: "Experience zero gravity. The AeroGlide features our latest responsive foam technology, absorbing impact and returning energy with every stride.",
+        badge: "New",
+        colors: ['red', 'zinc'],
+        sizes: ['7', '8', '9', '10', '11']
+      },
+      {
+        id: 3,
+        name: "Official Home Jersey 24/25",
+        category: "Jerseys",
+        price: 119.99,
+        rating: 4.7,
+        reviews: 210,
+        image: "https://images.unsplash.com/photo-1579952363873-27f3bade9f55?auto=format&fit=crop&q=80&w=800",
+        description: "Show your pride. Authentic match jersey crafted with moisture-wicking fabric to keep you dry and comfortable whether you're on the pitch or in the stands.",
+        badge: "",
+        colors: ['blue'],
+        sizes: ['S', 'M', 'L', 'XL', 'XXL']
+      },
+      {
+        id: 4,
+        name: "Smart Adjustable Dumbbells (Pair)",
+        category: "Fitness",
+        price: 399.99,
+        rating: 4.9,
+        reviews: 1240,
+        image: "https://images.unsplash.com/photo-1638202993928-7267aad84c31?auto=format&fit=crop&q=80&w=800",
+        description: "Replace 15 sets of weights. Adjust from 5 to 52.5 lbs with a simple turn of the dial. Space-saving design perfect for home gyms.",
+        badge: "Sale",
+        colors: ['black'],
+        sizes: ['Standard']
+      },
+      {
+        id: 5,
+        name: "Pro Grip Championship Basketball",
+        category: "Basketball",
+        price: 79.99,
+        rating: 4.6,
+        reviews: 189,
+        image: "https://images.unsplash.com/photo-1519861531473-9200262188bf?auto=format&fit=crop&q=80&w=800",
+        description: "Official size and weight. Features a composite leather cover providing superior grip, bounce, and durability for indoor and outdoor play.",
+        badge: "",
+        colors: ['orange'],
+        sizes: ['Size 7']
+      },
+      {
+        id: 6,
+        name: "Compression Training Top",
+        category: "Fitness",
+        price: 54.99,
+        rating: 4.5,
+        reviews: 432,
+        image: "https://images.unsplash.com/photo-1618354691373-d851c5c3a990?auto=format&fit=crop&q=80&w=800",
+        description: "Second-skin fit that supports your muscles. Breathable, sweat-wicking fabric keeps you cool during your most intense workouts.",
+        badge: "",
+        colors: ['black', 'zinc', 'blue'],
+        sizes: ['S', 'M', 'L', 'XL']
+      },
+      {
+        id: 7,
+        name: "Carbon Fiber Tennis Racket",
+        category: "Equipment",
+        price: 219.99,
+        rating: 4.8,
+        reviews: 156,
+        image: "https://images.unsplash.com/photo-1622279457486-62dcc4a431d6?auto=format&fit=crop&q=80&w=800",
+        description: "Unleash maximum power and spin. Engineered with a lightweight carbon fiber frame and open string pattern for aggressive baseline players.",
+        badge: "Pro Choice",
+        colors: ['zinc'],
+        sizes: ['Grip 2', 'Grip 3', 'Grip 4']
+      },
+      {
+        id: 8,
+        name: "Premium Alignment Yoga Mat",
+        category: "Fitness",
+        price: 65.00,
+        rating: 4.7,
+        reviews: 890,
+        image: "https://images.unsplash.com/photo-1601925260368-ae2f83cf8b7f?auto=format&fit=crop&q=80&w=800",
+        description: "Extra thick, non-slip surface with laser-engraved alignment lines to help you perfect your poses. Eco-friendly and easily washable.",
+        badge: "",
+        colors: ['purple', 'blue', 'black'],
+        sizes: ['Standard']
+      }
+    ];
+
+    // --- INITIALIZATION ---
+    window.onload = function() {
+      // Dark Mode initialization from OS
+      if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
+        document.documentElement.classList.add('dark');
+        isDarkMode = true;
+        updateThemeIcon();
+      }
+      
+      // Render Initial Collections
+      renderHomeTrending();
+      renderShopCategories();
+      renderShopProducts();
+      updateNavigationPills();
+      
+      // Initialize Lucide
+      lucide.createIcons();
+    };
+
+    // --- ROUTER VIEW CHANGER ---
+    function navigateTo(view, productId = null) {
+      currentView = view;
+      
+      // Hide all panels
+      document.querySelectorAll('.view-panel').forEach(panel => {
+        panel.classList.add('hidden');
+      });
+
+      // Show requested panel
+      const targetPanel = document.getElementById(`${view}-view`);
+      if (targetPanel) {
+        targetPanel.classList.remove('hidden');
+        targetPanel.scrollIntoView({ behavior: 'smooth' });
+      }
+
+      // Handle product load parameters
+      if (view === 'product' && productId) {
+        loadProductDetail(productId);
+      }
+
+      // Sync and render state-dependent screens
+      if (view === 'cart') {
+        renderCart();
+      }
+      if (view === 'shop') {
+        renderShopProducts();
+      }
+
+      // Hide mobile drawer if left open
+      const mobileMenu = document.getElementById('mobile-menu');
+      const mobileMenuIcon = document.getElementById('mobile-menu-icon');
+      if (mobileMenu && !mobileMenu.classList.contains('hidden')) {
+        mobileMenu.classList.add('hidden');
+        mobileMenuIcon.setAttribute('data-lucide', 'menu');
+        lucide.createIcons();
+      }
+    }
+
+    // --- DYNAMIC RENDERING: HOME PAGE ---
+    function renderHomeTrending() {
+      const container = document.getElementById('featured-products-grid');
+      if (!container) return;
+      container.innerHTML = '';
+
+      // Slice top 4 trending products
+      const topProducts = PRODUCTS.slice(0, 4);
+      topProducts.forEach(prod => {
+        container.innerHTML += buildProductCardHTML(prod);
+      });
+      lucide.createIcons();
+    }
+
+    // --- DYNAMIC RENDERING: SHOP PAGE ---
+    function renderShopCategories() {
+      const list = document.getElementById('categories-filter-list');
+      if (!list) return;
+      list.innerHTML = '';
+
+      CATEGORIES.forEach(cat => {
+        const isSelected = activeCategory === cat;
+        const activeClass = isSelected ? 'text-red-600 font-bold' : 'text-zinc-600 dark:text-zinc-400 hover:text-black dark:hover:text-white';
+        list.innerHTML += `
+          <li>
+            <button 
+              onclick="filterByCategory('${cat}')"
+              class="flex items-center justify-between w-full text-left transition-colors font-medium text-sm py-1.5 ${activeClass}"
+            >
+              <span>${cat}</span>
+              ${isSelected ? '<i data-lucide="chevron-right" class="w-4 h-4 text-red-600"></i>' : ''}
+            </button>
+          </li>
+        `;
+      });
+    }
+
+    function renderShopProducts() {
+      const container = document.getElementById('shop-products-grid');
+      const emptyState = document.getElementById('shop-empty-state');
+      if (!container) return;
+
+      container.innerHTML = '';
+
+      // Apply Filter Rules (Category, Price, Search)
+      const filtered = PRODUCTS.filter(p => {
+        const matchesCategory = activeCategory === 'All' || p.category === activeCategory;
+        const matchesPrice = p.price <= priceRange;
+        const matchesSearch = p.name.toLowerCase().includes(searchQuery.toLowerCase()) || 
+                              p.description.toLowerCase().includes(searchQuery.toLowerCase());
+        return matchesCategory && matchesPrice && matchesSearch;
+      });
+
+      // Update Result Count Info
+      document.getElementById('shop-result-count').innerText = `Showing ${filtered.length} products`;
+      document.getElementById('shop-title').innerText = activeCategory === 'All' ? 'All Sports Gear' : activeCategory;
+
+      if (filtered.length === 0) {
+        emptyState.classList.remove('hidden');
+        container.classList.add('hidden');
+      } else {
+        emptyState.classList.add('hidden');
+        container.classList.remove('hidden');
+        filtered.forEach(prod => {
+          container.innerHTML += buildProductCardHTML(prod);
+        });
+      }
+      lucide.createIcons();
+    }
+
+    // --- DYNAMIC RENDERING: CART PAGE ---
+    function renderCart() {
+      const container = document.getElementById('cart-items-container');
+      const emptyState = document.getElementById('cart-empty-state');
+      const cartContent = document.getElementById('cart-content');
+
+      if (!container) return;
+
+      if (cart.length === 0) {
+        emptyState.classList.remove('hidden');
+        cartContent.classList.add('hidden');
+        return;
+      }
+
+      emptyState.classList.add('hidden');
+      cartContent.classList.remove('hidden');
+      container.innerHTML = '';
+
+      let subtotal = 0;
+
+      cart.forEach((item, index) => {
+        const itemTotal = item.price * item.quantity;
+        subtotal += itemTotal;
+
+        const colorBall = item.color ? getColorUtilityClass(item.color) : '';
+
+        container.innerHTML += `
+          <div class="p-6 flex flex-col sm:flex-row items-start sm:items-center gap-6 group hover:bg-zinc-50 dark:hover:bg-zinc-900/40 transition-colors">
+            <div class="w-24 h-24 sm:w-32 sm:h-32 flex-shrink-0 rounded-2xl overflow-hidden bg-zinc-100 dark:bg-zinc-900 cursor-pointer" onclick="navigateTo('product', ${item.id})">
+              <img src="${item.image}" alt="${item.name}" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" />
+            </div>
+            
+            <div class="flex-1 flex flex-col">
+              <div class="flex justify-between items-start mb-1">
+                <h3 class="font-bold text-lg cursor-pointer hover:text-red-600 transition-colors" onclick="navigateTo('product', ${item.id})">${item.name}</h3>
+                <button onclick="removeCartItem(${index})" class="text-zinc-400 hover:text-red-600 transition-colors p-1" title="Remove"><i data-lucide="x" class="w-5 h-5"></i></button>
+              </div>
+              
+              <div class="flex items-center text-sm text-zinc-500 mb-4 space-x-4">
+                ${item.color ? `<span class="flex items-center">Color: <span class="inline-block w-3.5 h-3.5 rounded-full ${colorBall} ml-1.5 border border-zinc-300 dark:border-zinc-700"></span></span>` : ''}
+                ${item.size ? `<span>Size: <strong class="font-bold text-zinc-800 dark:text-zinc-200">${item.size}</strong></span>` : ''}
+              </div>
+              
+              <div class="flex justify-between items-end mt-auto">
+                <div class="flex items-center border border-zinc-200 dark:border-zinc-800 rounded-lg bg-white dark:bg-zinc-900 shadow-sm overflow-hidden">
+                  <button onclick="adjustCartQuantity(${index}, -1)" class="w-8 h-8 flex items-center justify-center hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors"><i data-lucide="minus" class="w-3.5 h-3.5"></i></button>
+                  <span class="w-8 text-center font-bold text-sm">${item.quantity}</span>
+                  <button onclick="adjustCartQuantity(${index}, 1)" class="w-8 h-8 flex items-center justify-center hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors"><i data-lucide="plus" class="w-3.5 h-3.5"></i></button>
+                </div>
+                <span class="font-black text-lg text-zinc-950 dark:text-white">$${itemTotal.toFixed(2)}</span>
+              </div>
+            </div>
+          </div>
+        `;
+      });
+
+      // Calc shipping
+      const shipping = subtotal >= 100 ? 0 : 15;
+      const total = subtotal + shipping;
+
+      document.getElementById('cart-subtotal').innerText = `$${subtotal.toFixed(2)}`;
+      document.getElementById('cart-shipping').innerText = shipping === 0 ? 'FREE' : `$${shipping.toFixed(2)}`;
+      document.getElementById('cart-total').innerText = `$${total.toFixed(2)}`;
+      document.getElementById('checkout-total-price').innerText = `$${total.toFixed(2)}`;
+
+      lucide.createIcons();
+    }
+
+    // --- PRODUCT CARD BUILDER UTILITY ---
+    function buildProductCardHTML(prod) {
+      const isWish = wishlist.some(item => item.id === prod.id);
+      const heartClass = isWish ? 'fill-red-600 text-red-600' : 'text-zinc-500';
+      const badgeHTML = prod.badge ? `
+        <span class="absolute top-4 left-4 text-[10px] tracking-widest uppercase px-3 py-1.5 rounded bg-zinc-950 text-white dark:bg-white dark:text-zinc-950 font-extrabold z-10 shadow">
+          ${prod.badge}
+        </span>
+      ` : '';
+
+      return `
+        <div class="group flex flex-col bg-white dark:bg-zinc-900 rounded-2xl overflow-hidden border border-zinc-100 dark:border-zinc-800 shadow-sm hover:shadow-xl transition-all duration-300 transform hover:-translate-y-1">
+          <div class="relative aspect-square overflow-hidden cursor-pointer bg-zinc-100 dark:bg-zinc-950" onclick="navigateTo('product', ${prod.id})">
+            ${badgeHTML}
+            
+            <!-- Actions -->
+            <div class="absolute top-4 right-4 z-10 flex flex-col space-y-2 translate-x-10 opacity-0 group-hover:translate-x-0 group-hover:opacity-100 transition-all duration-300">
+               <button 
+                 onclick="event.stopPropagation(); toggleWishlist(${prod.id})"
+                 class="w-10 h-10 bg-white dark:bg-zinc-800 rounded-full flex items-center justify-center shadow-md hover:scale-105 transition-all text-zinc-500 hover:text-red-600"
+               >
+                 <i data-lucide="heart" class="w-5 h-5 ${heartClass}"></i>
+               </button>
+               <button 
+                 onclick="event.stopPropagation(); navigateTo('product', ${prod.id})"
+                 class="w-10 h-10 bg-white dark:bg-zinc-800 rounded-full flex items-center justify-center shadow-md hover:scale-105 transition-all text-zinc-500 hover:text-black dark:hover:text-white"
+               >
+                 <i data-lucide="search" class="w-5 h-5"></i>
+               </button>
+            </div>
+
+            <img 
+              src="${prod.image}" 
+              alt="${prod.name}" 
+              class="w-full h-full object-cover transition-transform duration-700 group-hover:scale-110"
+            />
+            
+            <!-- Quick Add -->
+            <div class="absolute bottom-0 left-0 right-0 p-4 translate-y-full group-hover:translate-y-0 transition-transform duration-300">
+               <button 
+                 onclick="event.stopPropagation(); quickAdd(${prod.id})"
+                 class="w-full bg-zinc-950 dark:bg-white text-white dark:text-zinc-950 font-bold py-3.5 rounded-xl hover:bg-red-600 dark:hover:bg-red-600 dark:hover:text-white transition-colors flex justify-center items-center shadow-lg"
+               >
+                 <i data-lucide="shopping-bag" class="mr-2 w-4 h-4"></i> Quick Add
+               </button>
+            </div>
+          </div>
+          
+          <div class="p-5 flex-1 flex flex-col cursor-pointer" onclick="navigateTo('product', ${prod.id})">
+            <span class="text-xs text-zinc-400 font-bold uppercase tracking-widest mb-1.5">${prod.category}</span>
+            <h3 class="font-bold text-md mb-2 line-clamp-1 group-hover:text-red-600 transition-colors">${prod.name}</h3>
+            
+            <div class="mt-auto flex justify-between items-center">
+              <span class="font-black text-lg text-zinc-950 dark:text-white">$${prod.price.toFixed(2)}</span>
+              <div class="flex items-center text-yellow-500">
+                <i data-lucide="star" class="fill-current w-4 h-4"></i>
+                <span class="text-xs text-zinc-500 font-bold ml-1">${prod.rating}</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    // --- PRODUCT DETAIL PAGE LOADER ---
+    function loadProductDetail(id) {
+      const p = PRODUCTS.find(item => item.id === id);
+      if (!p) return;
+
+      selectedProduct = p;
+      selectedSize = p.sizes[0];
+      selectedColor = p.colors[0];
+      detailQty = 1;
+
+      // Dom mapping
+      document.getElementById('detail-breadcrumb').innerText = p.name;
+      document.getElementById('detail-name').innerText = p.name;
+      document.getElementById('detail-price').innerText = `$${p.price.toFixed(2)}`;
+      document.getElementById('detail-rating').innerText = `${p.rating} (${p.reviews} reviews)`;
+      document.getElementById('detail-description').innerText = p.description;
+      document.getElementById('detail-image').src = p.image;
+      document.getElementById('detail-qty-label').innerText = detailQty;
+
+      // Detail Badge
+      const badge = document.getElementById('detail-badge');
+      if (p.badge) {
+        badge.innerText = p.badge;
+        badge.classList.remove('hidden');
+      } else {
+        badge.classList.add('hidden');
+      }
+
+      // Sync Heart Icon state
+      updateDetailHeartIcon();
+
+      // Render Colors
+      const colorsContainer = document.getElementById('detail-colors-container');
+      colorsContainer.innerHTML = '';
+      p.colors.forEach(col => {
+        const isSelected = selectedColor === col;
+        const colClass = getColorUtilityClass(col);
+        const ringClass = isSelected ? 'ring-2 ring-red-600 ring-offset-2 dark:ring-offset-zinc-950' : '';
+        colorsContainer.innerHTML += `
+          <button 
+            onclick="selectDetailColor('${col}')"
+            class="w-10 h-10 rounded-full border border-zinc-200 dark:border-zinc-800 ${colClass} ${ringClass} transition-all duration-200"
+          ></button>
+        `;
+      });
+
+      // Render Sizes
+      const sizesContainer = document.getElementById('detail-sizes-container');
+      sizesContainer.innerHTML = '';
+      p.sizes.forEach(sz => {
+        const isSelected = selectedSize === sz;
+        const activeClass = isSelected ? 'border-red-600 bg-red-600/10 text-red-600' : 'border-zinc-200 dark:border-zinc-800 hover:border-black dark:hover:border-white text-zinc-700 dark:text-zinc-300';
+        sizesContainer.innerHTML += `
+          <button 
+            onclick="selectDetailSize('${sz}')"
+            class="px-5 py-3 rounded-xl font-bold border text-sm transition-all ${activeClass}"
+          >
+            ${sz}
+          </button>
+        `;
+      });
+
+      // Render thumbnails
+      const thumbsContainer = document.getElementById('detail-thumbnails');
+      thumbsContainer.innerHTML = '';
+      for (let i = 1; i <= 4; i++) {
+        thumbsContainer.innerHTML += `
+          <div class="aspect-square rounded-xl overflow-hidden border-2 cursor-pointer ${i === 1 ? 'border-red-600' : 'border-transparent opacity-60 hover:opacity-100'}">
+            <img src="${p.image}" alt="thumbnail" class="w-full h-full object-cover" />
+          </div>
+        `;
+      }
+
+      lucide.createIcons();
+    }
+
+    function selectDetailColor(color) {
+      selectedColor = color;
+      loadProductDetail(selectedProduct.id);
+    }
+
+    function selectDetailSize(size) {
+      selectedSize = size;
+      loadProductDetail(selectedProduct.id);
+    }
+
+    function adjustDetailQty(delta) {
+      detailQty = Math.max(1, detailQty + delta);
+      document.getElementById('detail-qty-label').innerText = detailQty;
+    }
+
+    function updateDetailHeartIcon() {
+      const isWish = wishlist.some(item => item.id === selectedProduct.id);
+      const icon = document.getElementById('detail-wishlist-icon');
+      if (isWish) {
+        icon.classList.add('fill-red-600', 'text-red-600');
+      } else {
+        icon.classList.remove('fill-red-600', 'text-red-600');
+      }
+    }
+
+    function toggleWishlistSelected() {
+      if (!selectedProduct) return;
+      toggleWishlist(selectedProduct.id);
+      updateDetailHeartIcon();
+    }
+
+    // Colors mapper
+    function getColorUtilityClass(col) {
+      switch (col) {
+        case 'red': return 'bg-red-600';
+        case 'black': return 'bg-zinc-950';
+        case 'blue': return 'bg-blue-600';
+        case 'zinc': return 'bg-zinc-400';
+        case 'orange': return 'bg-amber-600';
+        case 'purple': return 'bg-purple-600';
+        default: return 'bg-zinc-500';
+      }
+    }
+
+    // --- ACTIONS AND GLOBAL STATE LOGIC ---
+
+    function quickAdd(productId) {
+      const p = PRODUCTS.find(item => item.id === productId);
+      if (!p) return;
+      // Use defaults
+      addToCartState(p, 1, p.sizes[0], p.colors[0]);
+    }
+
+    function addSelectedToCart() {
+      if (!selectedProduct) return;
+      addToCartState(selectedProduct, detailQty, selectedSize, selectedColor);
+    }
+
+    function addToCartState(product, quantity, size, color) {
+      const existing = cart.find(item => item.id === product.id && item.size === size && item.color === color);
+      if (existing) {
+        existing.quantity += quantity;
+      } else {
+        cart.push({ ...product, quantity, size, color });
+      }
+      showToastNotification(`Added ${product.name} to basket!`);
+      updateNavigationPills();
+    }
+
+    function removeCartItem(index) {
+      const item = cart[index];
+      cart.splice(index, 1);
+      showToastNotification(`Removed ${item.name} from basket.`);
+      updateNavigationPills();
+      renderCart();
+    }
+
+    function adjustCartQuantity(index, delta) {
+      const item = cart[index];
+      item.quantity += delta;
+      if (item.quantity <= 0) {
+        cart.splice(index, 1);
+        showToastNotification(`Removed ${item.name} from basket.`);
+      }
+      updateNavigationPills();
+      renderCart();
+    }
+
+    function toggleWishlist(productId) {
+      const p = PRODUCTS.find(item => item.id === productId);
+      if (!p) return;
+
+      const idx = wishlist.findIndex(item => item.id === productId);
+      if (idx > -1) {
+        wishlist.splice(idx, 1);
+        showToastNotification(`Removed from Wishlist`);
+      } else {
+        wishlist.push(p);
+        showToastNotification(`Added to Wishlist!`);
+      }
+      updateNavigationPills();
+      
+      // Update Shop grid & Featured to reflect updated heart colors
+      if (currentView === 'home') renderHomeTrending();
+      if (currentView === 'shop') renderShopProducts();
+    }
+
+    function updateNavigationPills() {
+      const count = cart.reduce((total, item) => total + item.quantity, 0);
+      
+      // Badges mapping
+      const badges = ['cart-count-badge', 'cart-count-badge-mobile'];
+      badges.forEach(bId => {
+        const badge = document.getElementById(bId);
+        if (count > 0) {
+          badge.innerText = count;
+          badge.classList.remove('hidden');
+        } else {
+          badge.classList.add('hidden');
+        }
+      });
+
+      // Wishlist counting
+      const wishBadge = document.getElementById('wishlist-count-badge');
+      const wishMobile = document.getElementById('wishlist-count-mobile');
+      
+      if (wishlist.length > 0) {
+        wishBadge.innerText = wishlist.length;
+        wishBadge.classList.remove('hidden');
+        wishMobile.innerText = wishlist.length;
+      } else {
+        wishBadge.classList.add('hidden');
+        wishMobile.innerText = '0';
+      }
+    }
+
+    // --- FILTER HANDLERS ---
+    function filterByCategory(cat) {
+      activeCategory = cat;
+      renderShopCategories();
+      renderShopProducts();
+    }
+
+    function handlePriceSlider(val) {
+      priceRange = Number(val);
+      document.getElementById('price-slider-label').innerText = `$${val}`;
+      renderShopProducts();
+    }
+
+    function handleSearch(e) {
+      e.preventDefault();
+      const deskInput = document.getElementById('search-input');
+      const mobInput = document.getElementById('search-input-mobile');
+      
+      searchQuery = deskInput.value || mobInput.value || '';
+      
+      // Navigate to Shop view with search filters applied
+      navigateTo('shop');
+      renderShopProducts();
+    }
+
+    function resetFilters() {
+      activeCategory = 'All';
+      priceRange = 500;
+      searchQuery = '';
+      
+      document.getElementById('price-range-slider').value = 500;
+      document.getElementById('price-slider-label').innerText = '$500';
+      document.getElementById('search-input').value = '';
+      document.getElementById('search-input-mobile').value = '';
+
+      renderShopCategories();
+      renderShopProducts();
+    }
+
+    // --- MOBILE FILTER OVERLAY ---
+    function toggleShopFiltersMobile() {
+      const sidebar = document.getElementById('shop-filters-sidebar');
+      const btnText = document.getElementById('toggle-filter-btn-text');
+      showFiltersMobile = !showFiltersMobile;
+      if (showFiltersMobile) {
+        sidebar.classList.remove('hidden');
+        btnText.innerText = 'Hide Filters';
+      } else {
+        sidebar.classList.add('hidden');
+        btnText.innerText = 'Show Filters';
+      }
+    }
+
+    // --- MODALS HANDLERS ---
+    function openCheckoutModal() {
+      const modal = document.getElementById('checkout-modal');
+      modal.classList.remove('hidden');
+      setTimeout(() => {
+        modal.firstElementChild.classList.remove('scale-95', 'opacity-0');
+      }, 10);
+    }
+
+    function closeCheckoutModal() {
+      const modal = document.getElementById('checkout-modal');
+      modal.firstElementChild.classList.add('scale-95', 'opacity-0');
+      setTimeout(() => {
+        modal.classList.add('hidden');
+      }, 300);
+    }
+
+    function quickCheckoutSelected() {
+      if (!selectedProduct) return;
+      addToCartState(selectedProduct, detailQty, selectedSize, selectedColor);
+      navigateTo('cart');
+      openCheckoutModal();
+    }
+
+    function executeCheckout(e) {
+      e.preventDefault();
+      const payBtn = document.getElementById('checkout-pay-btn');
+      payBtn.disabled = true;
+      payBtn.innerHTML = `<span class="flex items-center"><div class="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin mr-2"></div> Processing...</span>`;
+
+      setTimeout(() => {
+        // Reset cart state
+        cart = [];
+        updateNavigationPills();
+        closeCheckoutModal();
+        
+        // Show success notification
+        showToastNotification("Order placed! Confirmation sent to your email.");
+        navigateTo('home');
+
+        // Reset button
+        payBtn.disabled = false;
+        payBtn.innerHTML = `Complete Order <i data-lucide="check-circle" class="ml-2 w-5 h-5"></i>`;
+        lucide.createIcons();
+      }, 2000);
+    }
+
+    // Wishlist Modal
+    function openWishlistModal() {
+      const modal = document.getElementById('wishlist-modal');
+      const container = document.getElementById('wishlist-items-container');
+      modal.classList.remove('hidden');
+      setTimeout(() => {
+        modal.firstElementChild.classList.remove('scale-95', 'opacity-0');
+      }, 10);
+
+      container.innerHTML = '';
+      if (wishlist.length === 0) {
+        container.innerHTML = `
+          <div class="text-center py-10">
+            <i data-lucide="heart" class="w-12 h-12 mx-auto text-zinc-300 dark:text-zinc-700 mb-3"></i>
+            <p class="text-zinc-500 text-sm">Your wishlist is empty.</p>
+          </div>
+        `;
+      } else {
+        wishlist.forEach(item => {
+          container.innerHTML += `
+            <div class="flex items-center justify-between py-4 first:pt-0">
+              <div class="flex items-center space-x-4 cursor-pointer" onclick="closeWishlistModal(); navigateTo('product', ${item.id})">
+                <img src="${item.image}" alt="${item.name}" class="w-16 h-16 rounded-xl object-cover" />
+                <div>
+                  <h4 class="font-bold text-sm hover:text-red-600 transition-colors">${item.name}</h4>
+                  <span class="text-sm font-black text-red-600">$${item.price.toFixed(2)}</span>
+                </div>
+              </div>
+              <div class="flex items-center space-x-2">
+                <button onclick="quickAdd(${item.id}); closeWishlistModal()" class="bg-zinc-900 dark:bg-zinc-100 dark:text-zinc-900 text-white hover:bg-red-600 dark:hover:bg-red-600 dark:hover:text-white px-4 py-2 rounded-lg text-xs font-bold transition-colors">
+                  Add to Cart
+                </button>
+                <button onclick="toggleWishlist(${item.id}); openWishlistModal()" class="text-zinc-400 hover:text-red-600 p-2">
+                  <i data-lucide="trash-2" class="w-4 h-4"></i>
+                </button>
+              </div>
+            </div>
+          `;
+        });
+      }
+      lucide.createIcons();
+    }
+
+    function closeWishlistModal() {
+      const modal = document.getElementById('wishlist-modal');
+      modal.firstElementChild.classList.add('scale-95', 'opacity-0');
+      setTimeout(() => {
+        modal.classList.add('hidden');
+      }, 300);
+    }
+
+    // --- DARK MODE LOGIC ---
+    function toggleDarkMode() {
+      isDarkMode = !isDarkMode;
+      if (isDarkMode) {
+        document.documentElement.classList.add('dark');
+      } else {
+        document.documentElement.classList.remove('dark');
+      }
+      updateThemeIcon();
+    }
+
+    function updateThemeIcon() {
+      const icon = document.getElementById('theme-icon');
+      if (isDarkMode) {
+        icon.setAttribute('data-lucide', 'sun');
+      } else {
+        icon.setAttribute('data-lucide', 'moon');
+      }
+      lucide.createIcons();
+    }
+
+    // --- MOBILE DRAWER SLIDE ---
+    function toggleMobileMenu() {
+      const menu = document.getElementById('mobile-menu');
+      const icon = document.getElementById('mobile-menu-icon');
+      const isOpen = !menu.classList.contains('hidden');
+
+      if (isOpen) {
+        menu.classList.add('hidden');
+        icon.setAttribute('data-lucide', 'menu');
+      } else {
+        menu.classList.remove('hidden');
+        icon.setAttribute('data-lucide', 'x');
+      }
+      lucide.createIcons();
+    }
+
+    // --- TOAST ALERTS ---
+    function showToastNotification(message) {
+      const toast = document.getElementById('toast');
+      const msg = document.getElementById('toast-message');
+      msg.innerText = message;
+      
+      // Animate up
+      toast.classList.remove('translate-y-20', 'opacity-0');
+      toast.classList.add('translate-y-0', 'opacity-100');
+
+      // Dismiss after 3s
+      setTimeout(() => {
+        toast.classList.add('translate-y-20', 'opacity-0');
+        toast.classList.remove('translate-y-0', 'opacity-100');
+      }, 3000);
+    }
+  </script>
+</body>
+</html>
